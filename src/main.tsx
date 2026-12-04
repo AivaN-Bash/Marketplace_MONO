@@ -774,6 +774,14 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
           <span>CONTROL ROOM</span>
           <strong>Good morning, Alex</strong>
         </div>
+        <button
+          className="header-add-item"
+          aria-label="Add item"
+          onClick={() => setActive('Add Item')}
+        >
+          <Plus size={16} />
+          <span>Add item</span>
+        </button>
         <button className="profile">
           <span>AJ</span>
           <ChevronDown size={14} />
