@@ -331,7 +331,7 @@ button {
   z-index: 4;
   left: max(48px, calc((100% - 1120px) / 2));
   top: 50%;
-  width: min(64%, 700px);
+  width: min(40%, 560px);
   transform: translateY(-43%);
 }
 .hero-kicker {
@@ -393,7 +393,7 @@ button {
   z-index: 2;
   right: max(40px, calc((100% - 1120px) / 2));
   bottom: 0;
-  width: 51%;
+  width: min(42%, 560px);
   height: 590px;
 }
 .hero-model::before {
@@ -1494,15 +1494,15 @@ button {
   }
   .hero-copy {
     left: 24px;
-    width: min(64%, 570px);
+    width: min(40%, 320px);
     transform: translateY(-43%);
   }
   .hero-copy h1 {
-    font-size: clamp(92px, 13vw, 142px);
+    font-size: clamp(74px, 10vw, 112px);
   }
   .hero-model {
-    right: 0;
-    width: 58%;
+    right: 24px;
+    width: min(50%, 400px);
     height: 470px;
   }
   .hero-model::before {

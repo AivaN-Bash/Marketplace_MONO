@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import Cropper from 'react-easy-crop'
+import { ArrowRight, Plus, X } from 'lucide-react'
+import type { Product } from '../types'
+
+type CropArea = { x: number; y: number; width: number; height: number }
+
+export function ImageCropper({
+  file,
+  onClose,
+  onConfirm,
+}: {
+  file: string
+  onClose: () => void
+  onConfirm: (blob: Blob) => void
+}) {
+  const [crop, setCrop] = useState({ x: 0, y: 0 })
+  const [zoom, setZoom] = useState(1)
+  const [aspect, setAspect] = useState(4 / 5)
+  const [area, setArea] = useState<CropArea | null>(null)
+  const confirm = async () => {
+    if (!area) return
+    const image = new Image()
+    image.src = file
+    await new Promise<void>((resolve) => {
+      image.onload = () => resolve()
+    })
+    const canvas = document.createElement('canvas')
+    canvas.width = 1200
+    canvas.height = Math.round(1200 / aspect)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    ctx.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height)
+    canvas.toBlob(
+      (blob) => {
+        if (blob) onConfirm(blob)
+      },
+      'image/webp',
+      0.82,
+    )
+  }
+  return (
+    <div className="crop-backdrop">
+      <section className="crop-modal">
+        <div className="crop-head">
+          <div>
+            <span>IMAGE EDITOR</span>
+            <h2>Crop product photo</h2>
+          </div>
+          <button onClick={onClose}>
+            <X size={18} />
+          </button>
+        </div>
+        <div className="crop-stage">
+          <Cropper
+            image={file}
+            crop={crop}
+            zoom={zoom}
+            aspect={aspect}
+            onCropChange={setCrop}
+            onZoomChange={setZoom}
+            onCropComplete={(_, pixels) => setArea(pixels)}
+            showGrid={false}
+          />
+        </div>
+        <div className="crop-controls">
+          <label>
+            Zoom
+            <input
+              type="range"
+              min="1"
+              max="3"
+              step=".05"
+              value={zoom}
+              onChange={(event) => setZoom(Number(event.target.value))}
+            />
+          </label>
+          <div className="aspect-options">
+            <button className={aspect === 4 / 5 ? 'active' : ''} onClick={() => setAspect(4 / 5)}>
+              4 : 5
+            </button>
+            <button className={aspect === 1 ? 'active' : ''} onClick={() => setAspect(1)}>
+              1 : 1
+            </button>
+          </div>
+          <button className="crop-confirm" onClick={confirm}>
+            Confirm crop
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+export function ItemModal({
+  product,
+  canAdd,
+  onClose,
+  onAdd,
+  onBuy,
+}: {
+  product: Product
+  canAdd: boolean
+  onClose: () => void
+  onAdd: (product: Product) => void
+  onBuy: (product: Product) => void
+}) {
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="item-modal" onMouseDown={(event) => event.stopPropagation()}>
+        <button className="modal-close" onClick={onClose}>
+          <X size={18} />
+        </button>
+        <div className="modal-image">
+          <img src={product.image} alt={product.title} />
+        </div>
+        <div className="modal-info">
+          <span className="modal-category">{product.category}</span>
+          <h2>{product.title}</h2>
+          <p>{product.description}</p>
+          <div className="spec-row">
+            <span>STOCK</span>
+            <strong>{product.stock} available</strong>
+          </div>
+          <div className="spec-row">
+            <span>COLOR</span>
+            <strong>Natural / Slate</strong>
+          </div>
+          <div className="modal-buy">
+            <strong>${product.price}</strong>
+            <div className="modal-buy-actions">
+              <button disabled={!canAdd} onClick={() => onAdd(product)}>
+                {product.stock === 0 ? 'Sold out' : 'Add to kit'} <Plus size={16} />
+              </button>
+              <button disabled={!canAdd} onClick={() => onBuy(product)}>
+                Buy with QR <ArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
