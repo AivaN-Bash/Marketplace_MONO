@@ -44,8 +44,10 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/health", "/api/auth/login", "/api/items/**", "/api/orders").permitAll()
-                .requestMatchers("/api/auth/logout", "/api/auth/me", "/api/admin/**").authenticated()
+                .requestMatchers("/api/health", "/api/auth/login", "/api/auth/customer/register",
+                    "/api/auth/customer/login", "/api/items/**", "/api/orders").permitAll()
+                .requestMatchers("/api/auth/customer/**").hasRole("CUSTOMER")
+                .requestMatchers("/api/auth/logout", "/api/auth/me", "/api/admin/**").hasRole("ADMIN")
                 .anyRequest().permitAll())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

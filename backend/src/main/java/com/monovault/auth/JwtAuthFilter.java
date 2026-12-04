@@ -26,15 +26,28 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
         throws ServletException, IOException {
+        String path = request.getRequestURI();
+        String expectedRole = path.startsWith("/api/admin/") || path.equals("/api/auth/me") ||
+            path.equals("/api/auth/logout")
+            ? "admin"
+            : path.startsWith("/api/auth/customer/") ? "customer" : null;
         if (request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
-                if ("admin_token".equals(cookie.getName())) {
+                String role = switch (cookie.getName()) {
+                    case "admin_token" -> "admin";
+                    case "customer_token" -> "customer";
+                    default -> null;
+                };
+                if (role != null && (expectedRole == null || role.equals(expectedRole))) {
                     try {
                         Claims claims = jwtService.parse(cookie.getValue());
-                        if ("admin".equals(claims.get("role", String.class))) {
+                        if (role.equals(claims.get("role", String.class))) {
                             var auth = new UsernamePasswordAuthenticationToken(
-                                claims.getSubject(), null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+                                claims.getSubject(), null,
+                                List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())));
                             SecurityContextHolder.getContext().setAuthentication(auth);
+                        } else {
+                            SecurityContextHolder.clearContext();
                         }
                     } catch (Exception ignored) {
                         SecurityContextHolder.clearContext();

@@ -5,12 +5,17 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 
 public class Dtos {
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
     public record LoginResponse(UUID id, String email, String displayName) {}
+    public record CustomerRegistrationRequest(@NotBlank @Size(max = 100) String displayName,
+                                              @Email @NotBlank String email,
+                                              @NotBlank @Size(min = 8, max = 128) String password) {}
+    public record CustomerResponse(UUID id, String email, String displayName) {}
     public record ItemResponse(UUID id, String title, String slug, String description, int priceCents,
                                int stockQty, String imageUrl, String badge, boolean featured,
                                boolean published, String category) {}

@@ -122,6 +122,18 @@ button {
 .admin-trigger {
   padding: 0 16px;
 }
+.account-trigger {
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
 .mobile-nav-toggle {
   display: none;
   width: 44px;
@@ -1418,7 +1430,8 @@ button {
     top: 12px;
   }
   .nav-category,
-  .admin-trigger {
+  .admin-trigger,
+  .account-trigger {
     display: none;
   }
   .mobile-nav-toggle {
@@ -1498,19 +1511,40 @@ button {
   }
   .pill-nav {
     height: 56px;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) 38px 58px;
+    gap: 8px;
+    padding: 8px 9px;
   }
   .brand,
   .nav-category,
   .admin-trigger,
+  .account-trigger,
   .mobile-nav-toggle,
   .cart-trigger {
     height: 38px;
   }
+  .brand {
+    width: 38px;
+    min-width: 38px;
+    justify-content: center;
+    padding: 0;
+  }
   .mobile-nav-toggle {
     width: 38px;
+    padding: 0;
+  }
+  .cart-trigger {
+    width: 58px;
   }
   .nav-search {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
     max-height: 38px;
+    margin-left: 0;
+    padding: 0 10px;
+    gap: 7px;
   }
   .nav-search input {
     min-width: 0;
@@ -1817,6 +1851,28 @@ button {
 }
 .login-submit:disabled {
   opacity: 0.65;
+}
+.login-alternate {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #d6b66f;
+  font-size: 12px;
+  text-align: center;
+}
+.login-alternate:hover,
+.login-alternate:focus-visible {
+  color: #f0d99f;
+  text-decoration: underline;
+}
+.customer-login-panel .login-heading h1 {
+  font-size: clamp(42px, 11vw, 54px);
+}
+.account-welcome > p {
+  color: #b6b3bc;
+  font-size: 14px;
+  line-height: 1.6;
 }
 .crop-backdrop {
   position: fixed;

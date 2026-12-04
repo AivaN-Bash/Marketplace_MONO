@@ -30,6 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 class OrderControllerIntegrationTest {
+    private static final String CUSTOMER_EMAIL = "customer-auth-test@example.test";
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -49,6 +51,7 @@ class OrderControllerIntegrationTest {
     @AfterEach
     void restoreFeaturedItem() {
         jdbc.update("UPDATE items SET is_featured=(id=?)", findItemId("arc-field-jacket"));
+        jdbc.update("DELETE FROM customers WHERE email=?", CUSTOMER_EMAIL);
     }
 
     @Test
@@ -165,6 +168,67 @@ class OrderControllerIntegrationTest {
     }
 
     @Test
+    void customerCanRegisterSignInAndCannotAccessAdminResources() throws Exception {
+        MvcResult registration = mockMvc.perform(post("/api/auth/customer/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"Taylor Customer\"," +
+                    "\"email\":\"Customer-Auth-Test@example.test\",\"password\":\"customer-pass-123\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.email").value(CUSTOMER_EMAIL))
+            .andExpect(jsonPath("$.displayName").value("Taylor Customer"))
+            .andReturn();
+
+        Cookie customerCookie = cookieFrom(registration, "customer_token");
+        mockMvc.perform(get("/api/auth/customer/me").cookie(customerCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value(CUSTOMER_EMAIL));
+        mockMvc.perform(get("/api/admin/items").cookie(customerCookie))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/auth/customer/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"CUSTOMER-AUTH-TEST@EXAMPLE.TEST\"," +
+                    "\"password\":\"customer-pass-123\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value(CUSTOMER_EMAIL));
+
+        mockMvc.perform(post("/api/auth/customer/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"Duplicate Customer\"," +
+                    "\"email\":\"" + CUSTOMER_EMAIL + "\",\"password\":\"customer-pass-123\"}"))
+            .andExpect(status().isConflict());
+    }
+
+    @Test
+    void customerSessionCannotAuthenticateAsAdminAndAdminCannotUseCustomerSession() throws Exception {
+        mockMvc.perform(post("/api/auth/customer/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"Taylor Customer\"," +
+                    "\"email\":\"" + CUSTOMER_EMAIL + "\",\"password\":\"customer-pass-123\"}"))
+            .andExpect(status().isCreated());
+
+        Cookie customerCookie = cookieFrom(
+            mockMvc.perform(post("/api/auth/customer/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"email\":\"" + CUSTOMER_EMAIL + "\",\"password\":\"customer-pass-123\"}"))
+                .andExpect(status().isOk())
+                .andReturn(),
+            "customer_token");
+        mockMvc.perform(get("/api/auth/me").cookie(customerCookie))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/auth/customer/me").cookie(adminCookie()))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/items").cookie(adminCookie(), customerCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(6)));
+        mockMvc.perform(get("/api/auth/customer/me").cookie(adminCookie(), customerCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value(CUSTOMER_EMAIL));
+    }
+
+    @Test
     void checkoutDecrementsStockAndUsesDatabasePrice() throws Exception {
         mockMvc.perform(post("/api/orders")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -204,10 +268,17 @@ class OrderControllerIntegrationTest {
                 .content("{\"email\":\"admin\",\"password\":\"admin123\"}"))
             .andExpect(status().isOk())
             .andReturn();
-        String setCookie = login.getResponse().getHeader(HttpHeaders.SET_COOKIE);
+        return cookieFrom(login, "admin_token");
+    }
+
+    private Cookie cookieFrom(MvcResult result, String name) {
+        String setCookie = result.getResponse().getHeaders(HttpHeaders.SET_COOKIE).stream()
+            .filter(value -> value.startsWith(name + "="))
+            .findFirst()
+            .orElse(null);
         assertNotNull(setCookie);
-        String token = setCookie.substring("admin_token=".length(), setCookie.indexOf(';'));
-        return new Cookie("admin_token", token);
+        String token = setCookie.substring(name.length() + 1, setCookie.indexOf(';'));
+        return new Cookie(name, token);
     }
 
     private int featuredCount() {

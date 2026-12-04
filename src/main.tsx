@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
   Star,
   Users,
+  UserRound,
   X,
   Zap,
 } from 'lucide-react'
@@ -46,6 +47,12 @@ type ApiItem = {
   published: boolean
 }
 
+type Customer = {
+  id: string
+  email: string
+  displayName: string
+}
+
 const toProduct = (item: ApiItem): Product => ({
   id: item.id,
   title: item.title,
@@ -63,6 +70,8 @@ function App() {
   const [route, setRoute] = useState(() => `${window.location.pathname}${window.location.search}`),
     [admin, setAdmin] = useState(false),
     [adminReady, setAdminReady] = useState(false),
+    [customer, setCustomer] = useState<Customer | null>(null),
+    [customerReady, setCustomerReady] = useState(false),
     [cartOpen, setCartOpen] = useState(false),
     [mobileNavOpen, setMobileNavOpen] = useState(false),
     [selected, setSelected] = useState<Product | null>(null)
@@ -92,6 +101,26 @@ function App() {
     const onPopState = () => setRoute(`${window.location.pathname}${window.location.search}`)
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+  useEffect(() => {
+    let active = true
+    fetch('/api/auth/customer/me', { credentials: 'include' })
+      .then(async (response) => {
+        if (!response.ok) return null
+        return (await response.json()) as Customer
+      })
+      .then((session) => {
+        if (active) setCustomer(session)
+      })
+      .catch(() => {
+        if (active) setCustomer(null)
+      })
+      .finally(() => {
+        if (active) setCustomerReady(true)
+      })
+    return () => {
+      active = false
+    }
   }, [])
   useEffect(() => {
     let active = true
@@ -203,6 +232,36 @@ function App() {
     setAdmin(false)
     returnToStorefront()
   }
+  const logoutCustomer = async () => {
+    const response = await fetch('/api/auth/customer/logout', {
+      method: 'POST',
+      credentials: 'include',
+    })
+    if (!response.ok) throw new Error('Could not sign out. Please try again.')
+    setCustomer(null)
+    navigate('/')
+  }
+  if (routePath === '/account') {
+    if (!customerReady) {
+      return (
+        <main className="login-screen">
+          <p>Checking your account…</p>
+        </main>
+      )
+    }
+    return (
+      <CustomerAccount
+        customer={customer}
+        onCancel={() => navigate('/')}
+        onAdmin={() => navigate('/admin')}
+        onSuccess={(profile) => {
+          setCustomer(profile)
+          navigate('/account')
+        }}
+        onLogout={logoutCustomer}
+      />
+    )
+  }
   if (routePath === '/admin') {
     if (!adminReady) {
       return (
@@ -225,6 +284,7 @@ function App() {
     return (
       <AdminLogin
         onCancel={() => navigate('/')}
+        onCustomer={() => navigate('/account')}
         onSuccess={() => {
           setAdmin(true)
           navigate('/')
@@ -254,6 +314,10 @@ function App() {
         <button className="admin-trigger" onClick={() => navigate('/admin')}>
           {admin ? 'Dashboard' : 'Admin'}
         </button>
+        <button className="account-trigger" onClick={() => navigate('/account')}>
+          <UserRound size={15} />
+          {customer ? 'Account' : 'Sign in'}
+        </button>
         <button
           className="mobile-nav-toggle"
           aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -270,6 +334,9 @@ function App() {
         <div className="mobile-nav-menu" id="mobile-nav-menu" hidden={!mobileNavOpen}>
           <button onClick={() => navigate(isShopPage ? '/' : '/shop')}>
             {isShopPage ? 'Home' : 'Shop'} <ArrowRight size={16} />
+          </button>
+          <button onClick={() => navigate('/account')}>
+            {customer ? 'My account' : 'Customer sign in'} <ArrowRight size={16} />
           </button>
           <button onClick={() => navigate('/admin')}>
             {admin ? 'Dashboard' : 'Admin'} <ArrowRight size={16} />
@@ -489,7 +556,15 @@ function App() {
   )
 }
 
-function AdminLogin({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: () => void }) {
+function AdminLogin({
+  onCancel,
+  onCustomer,
+  onSuccess,
+}: {
+  onCancel: () => void
+  onCustomer: () => void
+  onSuccess: () => void
+}) {
   const [identifier, setIdentifier] = useState(import.meta.env.DEV ? 'admin' : '')
   const [password, setPassword] = useState(import.meta.env.DEV ? 'admin123' : '')
   const [error, setError] = useState('')
@@ -506,6 +581,11 @@ function AdminLogin({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: 
         credentials: 'include',
       })
       if (response.status === 401) throw new Error('Username or password is incorrect.')
+      if (response.status === 403) {
+        throw new Error(
+          'Admin sign-in was blocked (403). Check the admin access settings or try again shortly.',
+        )
+      }
       if (!response.ok) {
         throw new Error(
           `The sign-in service returned an error (${response.status}). Try again later.`,
@@ -576,7 +656,180 @@ function AdminLogin({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: 
             {loading ? 'Authenticating...' : 'Enter dashboard'}
             <ArrowRight size={17} />
           </button>
+          <button type="button" className="login-alternate" onClick={onCustomer}>
+            Need a customer account? Sign in or create one
+          </button>
         </form>
+      </section>
+    </main>
+  )
+}
+
+function CustomerAccount({
+  customer,
+  onCancel,
+  onAdmin,
+  onSuccess,
+  onLogout,
+}: {
+  customer: Customer | null
+  onCancel: () => void
+  onAdmin: () => void
+  onSuccess: (customer: Customer) => void
+  onLogout: () => Promise<void>
+}) {
+  const [registering, setRegistering] = useState(false)
+  const [displayName, setDisplayName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    try {
+      const response = await fetch(
+        registering ? '/api/auth/customer/register' : '/api/auth/customer/login',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(
+            registering ? { displayName, email, password } : { email, password },
+          ),
+        },
+      )
+      if (response.status === 401) throw new Error('Email or password is incorrect.')
+      if (response.status === 409) throw new Error('An account with this email already exists.')
+      if (response.status === 403) {
+        throw new Error('Customer sign-in was blocked (403). Please try again shortly.')
+      }
+      if (!response.ok) {
+        throw new Error(`Account service returned an error (${response.status}). Try again later.`)
+      }
+      onSuccess((await response.json()) as Customer)
+    } catch (requestError) {
+      setError(
+        requestError instanceof TypeError
+          ? 'Unable to reach the account service. Check your connection and try again.'
+          : requestError instanceof Error
+            ? requestError.message
+            : 'Unable to sign in.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const signOut = async () => {
+    setLogoutError('')
+    try {
+      await onLogout()
+    } catch (requestError) {
+      setLogoutError(requestError instanceof Error ? requestError.message : 'Could not sign out.')
+    }
+  }
+
+  return (
+    <main className="login-screen">
+      <button className="login-back" onClick={onCancel}>
+        ← Storefront
+      </button>
+      <section className="login-panel customer-login-panel">
+        <div className="login-brand">
+          <span>M</span>
+          <b>MONO/VAULT</b>
+        </div>
+        {customer ? (
+          <div className="account-welcome">
+            <div className="login-heading">
+              <span>YOUR ACCOUNT</span>
+              <h1>WELCOME</h1>
+              <span className="script-accent">{customer.displayName}</span>
+            </div>
+            <p>{customer.email}</p>
+            <p>Use your account to sign in and shop. Your basket stays on this device.</p>
+            {logoutError && <p className="login-error">{logoutError}</p>}
+            <button className="login-submit" onClick={onCancel}>
+              Continue shopping <ArrowRight size={17} />
+            </button>
+            <button className="login-alternate" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="login-heading">
+              <span>CUSTOMER ACCOUNT</span>
+              <h1>{registering ? 'CREATE ACCOUNT' : 'WELCOME BACK'}</h1>
+              <span className="script-accent">
+                {registering ? 'Join the collection' : 'Sign in to your account'}
+              </span>
+            </div>
+            <form onSubmit={submit}>
+              {registering && (
+                <label>
+                  Name
+                  <input
+                    type="text"
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    autoComplete="name"
+                    maxLength={100}
+                    required
+                  />
+                </label>
+              )}
+              <label>
+                Email
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete={registering ? 'new-password' : 'current-password'}
+                  minLength={registering ? 8 : undefined}
+                  required
+                />
+              </label>
+              {error && (
+                <p className="login-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button className="login-submit" disabled={loading}>
+                {loading ? 'Please wait...' : registering ? 'Create account' : 'Sign in'}
+                <ArrowRight size={17} />
+              </button>
+              <button
+                type="button"
+                className="login-alternate"
+                onClick={() => {
+                  setRegistering((current) => !current)
+                  setError('')
+                }}
+              >
+                {registering ? 'Already have an account? Sign in' : 'New here? Create an account'}
+              </button>
+              <button type="button" className="login-alternate" onClick={onAdmin}>
+                Store administrator? Sign in here
+              </button>
+            </form>
+          </>
+        )}
       </section>
     </main>
   )

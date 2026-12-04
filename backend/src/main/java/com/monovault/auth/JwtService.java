@@ -21,10 +21,18 @@ public class JwtService {
     }
 
     public String createToken(UUID subject) {
+        return createToken(subject, "admin");
+    }
+
+    public String createCustomerToken(UUID subject) {
+        return createToken(subject, "customer");
+    }
+
+    private String createToken(UUID subject, String role) {
         Instant now = Instant.now();
         return Jwts.builder()
             .subject(subject.toString())
-            .claim("role", "admin")
+            .claim("role", role)
             .issuedAt(Date.from(now))
             .expiration(Date.from(now.plusSeconds(28800)))
             .signWith(key)
