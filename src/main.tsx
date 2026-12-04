@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ChevronDown,
@@ -377,50 +378,37 @@ function App() {
       {!isShopPage && (
         <section className="hero-section">
           <div className="grain" />
-          <div className="hero-topline">
-            <span>MONO/VAULT // FIELD EDITION</span>
-            <span>ISSUE 01 — GOODS IN MOTION</span>
-          </div>
+          <div className="orb orb-one" />
+          <div className="orb orb-two" />
+          <div className="city-silhouette" aria-hidden="true" />
           <div className="hero-copy">
             <div className="hero-kicker">
-              <span>THE EVERYDAY KIT</span> / SELECTED FOR REAL LIFE
+              <span>01</span> / CURATED DROP
             </div>
             <h1>
-              <span>RANGE</span>
+              RANGE
+              <br />
               <em>STATE</em>
             </h1>
-            <p>Technical layers, useful details, ready for the long way home.</p>
+            <p>
+              Objects for the in-between.
+              <br />
+              Selected for motion and utility.
+            </p>
             <button className="hero-button" onClick={scrollToCatalog}>
-              EXPLORE THE DROP <ArrowRight size={18} />
+              Scroll to collection <ArrowDown size={18} />
             </button>
           </div>
-          <span className="hero-script" aria-hidden="true">
-            Worn on repeat
-          </span>
           <div className="hero-model">
+            <span className="vertical-note">COLLECTION / 001</span>
             <img
-              src={
-                featuredProduct?.image ??
-                'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1100&q=90'
-              }
-              alt={
-                featuredProduct ? `Featured ${featuredProduct.title}` : 'Editorial fashion portrait'
-              }
+              src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1100&q=90"
+              alt="Model wearing the featured collection"
             />
-          </div>
-          <div className="hero-footer">
-            <div className="hero-feature-copy">
-              <span>FEATURED // {featuredProduct?.category.toUpperCase() ?? 'FIELD EDITION'}</span>
+            <div className="hero-spec">
+              <span>FEATURED / 01</span>
               <strong>{featuredProduct?.title.toUpperCase() ?? 'CURATED SELECTION'}</strong>
               {featuredProduct && <b>${featuredProduct.price}</b>}
-            </div>
-            <p>
-              {featuredProduct?.description ??
-                'Good gear for everyday routes, weather, and plans that change.'}
-            </p>
-            <div className="hero-issue">
-              <span>ISSUE / 01</span>
-              <b aria-label="Featured drop">»»»»</b>
             </div>
           </div>
         </section>
