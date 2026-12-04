@@ -73,6 +73,7 @@ function App() {
     [customer, setCustomer] = useState<Customer | null>(null),
     [customerReady, setCustomerReady] = useState(false),
     [cartOpen, setCartOpen] = useState(false),
+    [desktopShopOpen, setDesktopShopOpen] = useState(false),
     [mobileNavOpen, setMobileNavOpen] = useState(false),
     [selected, setSelected] = useState<Product | null>(null)
   const [inStockOnly, setInStockOnly] = useState(false)
@@ -81,6 +82,7 @@ function App() {
   const navigate = useCallback((path: string) => {
     window.history.pushState({}, '', path)
     setRoute(`${window.location.pathname}${window.location.search}`)
+    setDesktopShopOpen(false)
     setMobileNavOpen(false)
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [])
@@ -175,6 +177,7 @@ function App() {
       if (event.key === 'Escape') {
         setSelected(null)
         setCartOpen(false)
+        setDesktopShopOpen(false)
         setMobileNavOpen(false)
       }
     }
@@ -299,9 +302,38 @@ function App() {
           <span className="brand-mark">M</span>
           <span>MONO/VAULT</span>
         </button>
-        <button className="nav-category" onClick={() => navigate(isShopPage ? '/' : '/shop')}>
-          {isShopPage ? 'Home' : 'Shop'} <ChevronDown size={14} />
-        </button>
+        <div
+          className="nav-shop-group"
+          onBlur={(event) => {
+            if (
+              !(event.relatedTarget instanceof Node) ||
+              !event.currentTarget.contains(event.relatedTarget)
+            ) {
+              setDesktopShopOpen(false)
+            }
+          }}
+        >
+          <button
+            className="nav-category"
+            aria-expanded={desktopShopOpen}
+            aria-controls="desktop-shop-menu"
+            onClick={() => setDesktopShopOpen((open) => !open)}
+          >
+            {isShopPage ? 'Home' : 'Shop'}
+            <ChevronDown size={14} className={desktopShopOpen ? 'rotated' : ''} />
+          </button>
+          <div className="desktop-shop-menu" id="desktop-shop-menu" hidden={!desktopShopOpen}>
+            <button aria-current={!isShopPage ? 'page' : undefined} onClick={() => navigate('/')}>
+              Home <ArrowRight size={16} />
+            </button>
+            <button
+              aria-current={isShopPage ? 'page' : undefined}
+              onClick={() => navigate('/shop')}
+            >
+              Shop <ArrowRight size={16} />
+            </button>
+          </div>
+        </div>
         <label className="nav-search">
           <Search size={16} />
           <input

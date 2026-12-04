@@ -91,6 +91,23 @@ class OrderControllerIntegrationTest {
     }
 
     @Test
+    void localMockCustomerCanSignInWithoutAdminAccess() throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/auth/customer/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"demo.customer@monovault.local\",\"password\":\"customer123\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.displayName").value("Demo Customer"))
+            .andReturn();
+
+        Cookie customerCookie = cookieFrom(login, "customer_token");
+        mockMvc.perform(get("/api/auth/customer/me").cookie(customerCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("demo.customer@monovault.local"));
+        mockMvc.perform(get("/api/admin/items").cookie(customerCookie))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void adminCanChooseOnlyOneFeaturedProduct() throws Exception {
         jdbc.update("UPDATE items SET is_featured=FALSE");
         Cookie adminCookie = adminCookie();

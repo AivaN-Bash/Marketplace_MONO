@@ -100,6 +100,52 @@ button {
   align-items: center;
   gap: 10px;
 }
+.nav-shop-group {
+  position: relative;
+  flex-shrink: 0;
+}
+.nav-category svg {
+  transition: transform 180ms ease;
+}
+.nav-category svg.rotated {
+  transform: rotate(180deg);
+}
+.desktop-shop-menu {
+  position: absolute;
+  z-index: 25;
+  top: calc(100% + 10px);
+  left: 0;
+  width: 190px;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: rgba(28, 27, 32, 0.97);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(18px);
+}
+.desktop-shop-menu[hidden] {
+  display: none;
+}
+.desktop-shop-menu button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #f5f3ef;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+}
+.desktop-shop-menu button:hover,
+.desktop-shop-menu button:focus-visible,
+.desktop-shop-menu button[aria-current='page'] {
+  background: rgba(255, 255, 255, 0.08);
+}
 .nav-search {
   height: 44px;
   flex: 1;
@@ -1429,7 +1475,7 @@ button {
     width: calc(100% - 24px);
     top: 12px;
   }
-  .nav-category,
+  .nav-shop-group,
   .admin-trigger,
   .account-trigger {
     display: none;
@@ -1517,7 +1563,7 @@ button {
     padding: 8px 9px;
   }
   .brand,
-  .nav-category,
+  .nav-shop-group,
   .admin-trigger,
   .account-trigger,
   .mobile-nav-toggle,
