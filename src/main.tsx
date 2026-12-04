@@ -58,8 +58,8 @@ function App(){
 }
 
 function AdminLogin({onCancel,onSuccess}:{onCancel:()=>void,onSuccess:()=>void}) {
- const [email,setEmail]=useState('admin@monovault.local')
- const [password,setPassword]=useState('admin123')
+ const [email,setEmail]=useState('')
+ const [password,setPassword]=useState('')
  const [error,setError]=useState('')
  const [loading,setLoading]=useState(false)
  const submit=async(e:React.FormEvent)=>{
@@ -71,7 +71,7 @@ function AdminLogin({onCancel,onSuccess}:{onCancel:()=>void,onSuccess:()=>void})
   }catch(err){setError(err instanceof Error?err.message:'Unable to sign in')}
   finally{setLoading(false)}
  }
- return <main className="login-screen"><button className="login-back" onClick={onCancel}>← Storefront</button><section className="login-panel"><div className="login-brand"><span>M</span><b>MONO/VAULT</b></div><div className="login-heading"><span>ADMIN ACCESS</span><h1>CONTROL<br/>ROOM</h1></div><form onSubmit={submit}><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error&&<p className="login-error">{error}</p>}<button className="login-submit" disabled={loading}>{loading?'Authenticating...':'Enter dashboard'}<ArrowRight size={17}/></button></form></section></main>
+ return <main className="login-screen"><button className="login-back" onClick={onCancel}>← Storefront</button><section className="login-panel"><div className="login-brand"><span>M</span><b>MONO/VAULT</b></div><div className="login-heading"><span>ADMIN ACCESS</span><h1>CONTROL<br/>ROOM</h1></div><form onSubmit={submit}><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error&&<p className="login-error">{error}</p>}<button className="login-submit" disabled={loading}>{loading?'Authenticating...':'Enter dashboard'}<ArrowRight size={17}/></button></form></section></main>
 }
 
 type CropArea={x:number;y:number;width:number;height:number}
