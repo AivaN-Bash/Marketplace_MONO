@@ -224,7 +224,9 @@ function App() {
         <div className="rail-heading">
           <div>
             <span>NEW ARRIVALS</span>
-            <h2>THE CURRENT EDIT</h2>
+            <h2 className="editorial-heading">
+              THE CURRENT EDIT <span className="script-accent">Fresh finds</span>
+            </h2>
           </div>
           <div className="rail-controls">
             <button
@@ -265,7 +267,9 @@ function App() {
         <div className="catalog-heading">
           <div>
             <span>ALL OBJECTS</span>
-            <h2>MARKETPLACE</h2>
+            <h2 className="editorial-heading">
+              MARKETPLACE <span className="script-accent">Objects with intent</span>
+            </h2>
           </div>
           <div className="catalog-tools">
             <div className="category-tabs">
@@ -408,6 +412,7 @@ function AdminLogin({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: 
             <br />
             ROOM
           </h1>
+          <span className="script-accent">Welcome back</span>
         </div>
         <form onSubmit={submit}>
           <label>
@@ -794,6 +799,7 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
             <div>
               <span>INVENTORY / NEW</span>
               <h1>ADD ITEM</h1>
+              <span className="script-accent">Make room for a new find</span>
             </div>
             <button className="date-button" onClick={() => setActive('Inventory')}>
               Cancel
@@ -872,6 +878,7 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
             <div>
               <span>CONTROL / STOCK</span>
               <h1>INVENTORY</h1>
+              <span className="script-accent">Everything in its place</span>
             </div>
             <button className="date-button" onClick={() => setActive('Add Item')}>
               <Plus size={14} /> New item
@@ -904,6 +911,7 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
             <div>
               <span>SALES / LOG</span>
               <h1>ORDERS</h1>
+              <span className="script-accent">Store activity</span>
             </div>
           </div>
           <div className="orders-empty">
@@ -918,6 +926,7 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
             <div>
               <span>PERFORMANCE / 7 DAYS</span>
               <h1>OVERVIEW</h1>
+              <span className="script-accent">At a glance</span>
             </div>
             <button className="date-button">
               May 12 — May 18 <ChevronDown size={14} />

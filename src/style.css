@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Geist+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Caveat:wght@600;700&family=Geist+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
 :root {
   font-family: Inter, Arial, sans-serif;
   color: #f5f3ef;
@@ -11,9 +11,18 @@
   --stone: #f3f1ec;
   --gold: #e1b25f;
   --terra: #d36d4d;
+  --display-font: 'Barlow Condensed', Impact, sans-serif;
+  --script-font: 'Caveat', cursive;
 }
 * {
   box-sizing: border-box;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--display-font);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
 }
 body {
   margin: 0;
@@ -355,9 +364,47 @@ button {
 .rail-heading h2,
 .catalog-heading h2 {
   margin: 6px 0 0;
-  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-family: var(--display-font);
   font-size: 38px;
   letter-spacing: -2px;
+}
+.editorial-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.script-accent {
+  display: block;
+  margin-top: 5px;
+  color: var(--gold);
+  font: 700 clamp(20px, 2.1vw, 26px) / 1 var(--script-font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.rail-heading .script-accent,
+.catalog-heading > div:first-child .script-accent,
+.dashboard-top > div .script-accent,
+.login-heading .script-accent {
+  color: var(--gold);
+  font-family: var(--script-font);
+  font-size: clamp(20px, 2.1vw, 26px);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.rail-heading .script-accent,
+.catalog-heading > div:first-child .script-accent {
+  display: inline-block;
+  margin: 0;
+  white-space: nowrap;
+  transform: rotate(-2deg);
+}
+.dashboard-top > div .script-accent {
+  margin-top: 4px;
+}
+.login-heading .script-accent {
+  margin-top: -4px;
 }
 .rail-controls {
   display: flex;
