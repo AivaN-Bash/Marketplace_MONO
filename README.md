@@ -40,4 +40,4 @@ The API allows the exact production and deployment hostnames from Vercel's syste
 
 ## Demo admin
 
-Local development uses demo credentials with H2. On Vercel, sign in with the exact full email address and password configured as `ADMIN_EMAIL` and `ADMIN_PASSWORD`; the login form does not prefill local demo credentials.
+Local development uses demo credentials with H2. On Vercel, sign in with the exact username or email and password configured as `ADMIN_EMAIL` and `ADMIN_PASSWORD` (for example, `admin`); the login form does not prefill local demo credentials.
