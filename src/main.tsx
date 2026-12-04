@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ChevronDown,
@@ -378,37 +377,48 @@ function App() {
       {!isShopPage && (
         <section className="hero-section">
           <div className="grain" />
-          <div className="orb orb-one" />
-          <div className="orb orb-two" />
-          <div className="city-silhouette" aria-hidden="true" />
+          <div className="hero-grid" aria-hidden="true" />
+          <div className="hero-topline">
+            <span>MONO/VAULT // DROP 01</span>
+            <span>TECHNICAL GOODS / VOLUME 07</span>
+          </div>
           <div className="hero-copy">
             <div className="hero-kicker">
-              <span>01</span> / CURATED DROP
+              <span>ISSUE 01</span> — TECHNICAL OUTERWEAR & EVERYDAY HARDWARE
             </div>
             <h1>
-              RANGE
-              <br />
-              <em>STATE</em>
+              <span>RANGE</span> <em>STATE</em>
             </h1>
-            <p>
-              Objects for the in-between.
-              <br />
-              Selected for motion and utility.
-            </p>
+            <p>Gear for the commute, the weather, and the long way home.</p>
             <button className="hero-button" onClick={scrollToCatalog}>
-              Scroll to collection <ArrowDown size={18} />
+              ENTER DROP <ArrowRight size={18} />
             </button>
           </div>
           <div className="hero-model">
-            <span className="vertical-note">COLLECTION / 001</span>
+            <span className="vertical-note">FIELD NOTES / 2026</span>
             <img
-              src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1100&q=90"
-              alt="Model wearing the featured collection"
+              src={
+                featuredProduct?.image ??
+                'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1100&q=90'
+              }
+              alt={
+                featuredProduct ? `Featured ${featuredProduct.title}` : 'Editorial fashion portrait'
+              }
             />
-            <div className="hero-spec">
-              <span>FEATURED / 01</span>
+          </div>
+          <div className="hero-footer">
+            <div className="hero-feature-copy">
+              <span>FEATURED // {featuredProduct?.category.toUpperCase() ?? 'DROP 01'}</span>
               <strong>{featuredProduct?.title.toUpperCase() ?? 'CURATED SELECTION'}</strong>
               {featuredProduct && <b>${featuredProduct.price}</b>}
+            </div>
+            <p>
+              {featuredProduct?.description ??
+                'Technical outerwear and considered hardware, selected for everyday use.'}
+            </p>
+            <div className="hero-issue">
+              <span>01 / {String(Math.max(products.length, 1)).padStart(2, '0')}</span>
+              <b aria-label="Enter the collection">»»»»»</b>
             </div>
           </div>
         </section>
