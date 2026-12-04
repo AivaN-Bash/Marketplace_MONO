@@ -1,6 +1,7 @@
 package com.monovault.api;
 
 import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,11 +46,18 @@ class OrderControllerIntegrationTest {
         jdbc.update("UPDATE items SET stock_qty=100 WHERE id IN (?,?)", jacketId, runnerId);
     }
 
+    @AfterEach
+    void restoreFeaturedItem() {
+        jdbc.update("UPDATE items SET is_featured=(id=?)", findItemId("arc-field-jacket"));
+    }
+
     @Test
     void catalogIsSeededWithIndependentStockForEveryProduct() throws Exception {
         assertEquals(6, jdbc.queryForObject("SELECT COUNT(*) FROM items", Integer.class));
         assertEquals(0, jdbc.queryForObject(
             "SELECT COUNT(*) FROM items WHERE stock_qty<>100", Integer.class));
+        assertEquals(1, featuredCount());
+        assertEquals(jacketId, featuredItemId());
 
         mockMvc.perform(get("/api/items"))
             .andExpect(status().isOk())

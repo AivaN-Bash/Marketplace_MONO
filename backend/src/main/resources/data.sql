@@ -35,7 +35,7 @@ SELECT CAST('20000000-0000-0000-0000-000000000002' AS UUID),
        'VOID Runner 01', 'void-runner-01', 'A versatile runner with a considered profile.',
        13200, 100,
        'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85',
-       'NEW', TRUE, TRUE
+       'NEW', FALSE, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = 'void-runner-01');
 INSERT INTO items (
   id, category_id, title, slug, description, price_cents, stock_qty, image_url,
@@ -46,7 +46,7 @@ SELECT CAST('20000000-0000-0000-0000-000000000003' AS UUID),
        'TERRA Carry Tote', 'terra-carry-tote', 'A durable carry tote for daily use.',
        8400, 100,
        'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=85',
-       NULL, TRUE, TRUE
+       NULL, FALSE, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = 'terra-carry-tote');
 INSERT INTO items (
   id, category_id, title, slug, description, price_cents, stock_qty, image_url,
@@ -57,7 +57,7 @@ SELECT CAST('20000000-0000-0000-0000-000000000004' AS UUID),
        'SABLE Knit Polo', 'sable-knit-polo', 'A soft knit polo with a clean silhouette.',
        9600, 100,
        'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=85',
-       'LIMITED', TRUE, TRUE
+       'LIMITED', FALSE, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = 'sable-knit-polo');
 INSERT INTO items (
   id, category_id, title, slug, description, price_cents, stock_qty, image_url,
@@ -68,7 +68,7 @@ SELECT CAST('20000000-0000-0000-0000-000000000005' AS UUID),
        'NOIR Utility Vest', 'noir-utility-vest', 'A utility vest with practical everyday storage.',
        11800, 100,
        'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=85',
-       NULL, TRUE, TRUE
+       NULL, FALSE, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = 'noir-utility-vest');
 INSERT INTO items (
   id, category_id, title, slug, description, price_cents, stock_qty, image_url,
@@ -79,5 +79,9 @@ SELECT CAST('20000000-0000-0000-0000-000000000006' AS UUID),
        'MONO Silver Watch', 'mono-silver-watch', 'A minimal timepiece with a brushed finish.',
        17600, 100,
        'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85',
-       NULL, TRUE, TRUE
+       NULL, FALSE, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = 'mono-silver-watch');
+
+UPDATE items
+SET is_featured = (slug = 'arc-field-jacket')
+WHERE (SELECT COUNT(*) FROM items WHERE is_featured = TRUE) > 1;
