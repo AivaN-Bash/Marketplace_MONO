@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"vite.config.ts\"",
     "preview": "vite preview",
     "api:dev": "mvn -f backend/pom.xml spring-boot:run",
     "api:test": "mvn -f backend/pom.xml test"
@@ -14,6 +15,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "prettier": "^3.10.2",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   },

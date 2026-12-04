@@ -11,6 +11,8 @@ npm run dev
 
 Frontend: `http://localhost:5173`
 
+Run `npm run format` to format the frontend source.
+
 ## Spring Boot API
 
 ```bash
