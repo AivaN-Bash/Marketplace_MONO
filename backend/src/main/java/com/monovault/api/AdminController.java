@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -35,6 +36,7 @@ public class AdminController {
     }
 
     @PostMapping("/items")
+    @Transactional
     public ResponseEntity<Dtos.ItemResponse> create(@Valid @RequestBody Dtos.CreateItemRequest request) {
         UUID id = UUID.randomUUID();
         List<UUID> categoryIds = jdbc.query(
@@ -51,6 +53,9 @@ public class AdminController {
             """, id, categoryIds.get(0), request.title(), slug, request.description() == null ? "" : request.description(),
             request.priceCents(), request.stockQty(), request.imageUrl(), request.badge(),
             request.featured(), request.published());
+        if (request.featured()) {
+            jdbc.update("UPDATE items SET is_featured=(id=?)", id);
+        }
         return ResponseEntity.status(201).body(jdbc.queryForObject(
             "SELECT i.*,c.name AS category_name FROM items i " +
                 "LEFT JOIN categories c ON c.id=i.category_id WHERE i.id=?",
@@ -58,13 +63,24 @@ public class AdminController {
     }
 
     @PatchMapping("/items/{id}")
+    @Transactional
     public ResponseEntity<Void> update(@PathVariable UUID id, @RequestBody Dtos.UpdateItemRequest request) {
-        jdbc.update("""
+        if (Boolean.TRUE.equals(request.featured())) {
+            Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM items WHERE id=?", Integer.class, id);
+            if (exists == null || exists == 0) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+            }
+            jdbc.update("UPDATE items SET is_featured=(id=?)", id);
+        }
+        int updated = jdbc.update("""
             UPDATE items SET title=COALESCE(?,title),price_cents=COALESCE(?,price_cents),
             stock_qty=COALESCE(?,stock_qty),is_featured=COALESCE(?,is_featured),
             is_published=COALESCE(?,is_published),updated_at=CURRENT_TIMESTAMP WHERE id=?
             """, request.title(), request.priceCents(), request.stockQty(),
             request.featured(), request.published(), id);
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+        }
         return ResponseEntity.ok().build();
     }
 

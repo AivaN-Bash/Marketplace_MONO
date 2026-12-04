@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ChevronDown,
   LayoutDashboard,
+  Menu,
   Package,
   Plus,
   Search,
   ShoppingBag,
   SlidersHorizontal,
+  Star,
   Users,
   X,
   Zap,
@@ -25,6 +28,7 @@ type Product = {
   price: number
   stock: number
   badge?: string
+  featured: boolean
   image: string
   tone: string
 }
@@ -38,6 +42,8 @@ type ApiItem = {
   stockQty: number
   imageUrl: string
   badge: string | null
+  featured: boolean
+  published: boolean
 }
 
 const toProduct = (item: ApiItem): Product => ({
@@ -48,6 +54,7 @@ const toProduct = (item: ApiItem): Product => ({
   price: item.priceCents / 100,
   stock: item.stockQty,
   badge: item.badge || undefined,
+  featured: item.featured,
   image: item.imageUrl,
   tone: '#77716b',
 })
@@ -57,6 +64,7 @@ function App() {
     [admin, setAdmin] = useState(false),
     [adminReady, setAdminReady] = useState(false),
     [cartOpen, setCartOpen] = useState(false),
+    [mobileNavOpen, setMobileNavOpen] = useState(false),
     [selected, setSelected] = useState<Product | null>(null)
   const [inStockOnly, setInStockOnly] = useState(false)
   const [routePath, routeQuery = ''] = route.split('?')
@@ -64,6 +72,7 @@ function App() {
   const navigate = useCallback((path: string) => {
     window.history.pushState({}, '', path)
     setRoute(`${window.location.pathname}${window.location.search}`)
+    setMobileNavOpen(false)
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [])
   const [products, setProducts] = useState<Product[]>([])
@@ -137,6 +146,7 @@ function App() {
       if (event.key === 'Escape') {
         setSelected(null)
         setCartOpen(false)
+        setMobileNavOpen(false)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -149,12 +159,19 @@ function App() {
         (!inStockOnly || p.stock > 0) &&
         `${p.title} ${p.category}`.toLowerCase().includes(query.toLowerCase()),
     )
+    if (sort === 'Featured') {
+      list = [...list].sort((a, b) => Number(b.featured) - Number(a.featured))
+    }
     if (sort === 'Low to high') list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'High to low') list = [...list].sort((a, b) => b.price - a.price)
     return list
   }, [category, inStockOnly, products, query, sort])
   const categories = useMemo(
     () => ['All', ...Array.from(new Set(products.map((product) => product.category))).sort()],
+    [products],
+  )
+  const featuredProduct = useMemo(
+    () => products.find((product) => product.featured) ?? products[0],
     [products],
   )
   const cartQuantity = (product: Product) => cart.filter((item) => item.id === product.id).length
@@ -173,6 +190,12 @@ function App() {
     if (!canAddToCart(product)) return
     addToCart(product)
     setCartOpen(true)
+  }
+  const scrollToCatalog = () => {
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth'
+    document.getElementById('catalog')?.scrollIntoView({ behavior, block: 'start' })
   }
   const logoutAdmin = async () => {
     const response = await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
@@ -231,10 +254,27 @@ function App() {
         <button className="admin-trigger" onClick={() => navigate('/admin')}>
           {admin ? 'Dashboard' : 'Admin'}
         </button>
+        <button
+          className="mobile-nav-toggle"
+          aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileNavOpen}
+          aria-controls="mobile-nav-menu"
+          onClick={() => setMobileNavOpen((open) => !open)}
+        >
+          {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
         <button className="cart-trigger" onClick={() => setCartOpen(true)}>
           <ShoppingBag size={17} />
           <span>{cart.length}</span>
         </button>
+        <div className="mobile-nav-menu" id="mobile-nav-menu" hidden={!mobileNavOpen}>
+          <button onClick={() => navigate(isShopPage ? '/' : '/shop')}>
+            {isShopPage ? 'Home' : 'Shop'} <ArrowRight size={16} />
+          </button>
+          <button onClick={() => navigate('/admin')}>
+            {admin ? 'Dashboard' : 'Admin'} <ArrowRight size={16} />
+          </button>
+        </div>
       </nav>
       {!isShopPage && (
         <section className="hero-section">
@@ -256,8 +296,8 @@ function App() {
               <br />
               Selected for motion and utility.
             </p>
-            <button className="hero-button" onClick={() => navigate('/shop')}>
-              Explore drop <ArrowRight size={18} />
+            <button className="hero-button" onClick={scrollToCatalog}>
+              Scroll to collection <ArrowDown size={18} />
             </button>
           </div>
           <div className="hero-model">
@@ -268,8 +308,8 @@ function App() {
             />
             <div className="hero-spec">
               <span>FEATURED / 01</span>
-              <strong>{products[0]?.title.toUpperCase() ?? 'CURATED SELECTION'}</strong>
-              {products[0] && <b>${products[0].price}</b>}
+              <strong>{featuredProduct?.title.toUpperCase() ?? 'CURATED SELECTION'}</strong>
+              {featuredProduct && <b>${featuredProduct.price}</b>}
             </div>
           </div>
         </section>
@@ -377,6 +417,7 @@ function App() {
               <div className="product-card-top">
                 <div className="product-card-kickers">
                   <span className="product-card-category">{p.category}</span>
+                  {p.featured && <span className="product-card-badge featured">Featured</span>}
                   {p.badge && <span className="product-card-badge">{p.badge}</span>}
                 </div>
                 <span className={`product-stock${p.stock === 0 ? ' sold-out' : ''}`}>
@@ -862,6 +903,8 @@ function AdminDashboard({
   const [price, setPrice] = useState('148')
   const [stock, setStock] = useState('100')
   const [category, setCategory] = useState('Outerwear')
+  const [featured, setFeatured] = useState(false)
+  const [featureUpdatingId, setFeatureUpdatingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const nav = ['Overview', 'Inventory', 'Orders'] as const
   const signOut = async () => {
@@ -920,18 +963,52 @@ function AdminDashboard({
             preview ||
             'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=85',
           badge: null,
-          featured: false,
+          featured,
           published: true,
         }),
       })
       if (!response.ok) throw new Error('Item could not be saved.')
       const created: ApiItem = await response.json()
-      setInventory((current) => [toProduct(created), ...current])
+      const createdProduct = toProduct(created)
+      setInventory((current) => [
+        createdProduct,
+        ...current.map((item) => ({
+          ...item,
+          featured: createdProduct.featured ? false : item.featured,
+        })),
+      ])
+      setFeatured(false)
       setActive('Inventory')
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Unable to save item')
     } finally {
       setSaving(false)
+    }
+  }
+  const toggleFeatured = async (product: Product) => {
+    const nextFeatured = !product.featured
+    setFeatureUpdatingId(product.id)
+    setInventoryError('')
+    try {
+      const response = await fetch(`/api/admin/items/${product.id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ featured: nextFeatured }),
+      })
+      if (!response.ok) throw new Error('Featured product could not be updated.')
+      setInventory((current) =>
+        current.map((item) => ({
+          ...item,
+          featured: item.id === product.id ? nextFeatured : nextFeatured ? false : item.featured,
+        })),
+      )
+    } catch (error) {
+      setInventoryError(
+        error instanceof Error ? error.message : 'Featured product could not be updated.',
+      )
+    } finally {
+      setFeatureUpdatingId(null)
     }
   }
   return (
@@ -1030,6 +1107,17 @@ function AdminDashboard({
                   placeholder="Brief product description"
                 />
               </label>
+              <label className="featured-option">
+                <input
+                  type="checkbox"
+                  checked={featured}
+                  onChange={(e) => setFeatured(e.target.checked)}
+                />
+                <span>
+                  Feature on homepage
+                  <small>Replaces the current featured product.</small>
+                </span>
+              </label>
               <button className="save-item" disabled={saving} onClick={saveItem}>
                 {saving ? 'Saving...' : 'Publish item'}
                 <ArrowRight size={17} />
@@ -1071,7 +1159,17 @@ function AdminDashboard({
                   <span>{p.category}</span>
                   <b>${p.price}</b>
                   <span className="stock-pill">{p.stock} in stock</span>
-                  <button>•••</button>
+                  <button
+                    className={`feature-toggle${p.featured ? ' active' : ''}`}
+                    aria-label={`${p.featured ? 'Remove featured status from' : 'Feature'} ${p.title}`}
+                    aria-pressed={p.featured}
+                    title={p.featured ? 'Remove from homepage feature' : 'Feature on homepage'}
+                    disabled={featureUpdatingId !== null}
+                    onClick={() => void toggleFeatured(p)}
+                  >
+                    <Star size={15} fill={p.featured ? 'currentColor' : 'none'} />
+                    <span>{p.featured ? 'Featured' : 'Set feature'}</span>
+                  </button>
                 </div>
               ))}
             </div>
@@ -1163,7 +1261,17 @@ function AdminDashboard({
                     <span>{p.category}</span>
                     <b>${p.price}</b>
                     <span className="stock-pill">{p.stock} in stock</span>
-                    <button>•••</button>
+                    <button
+                      className={`feature-toggle${p.featured ? ' active' : ''}`}
+                      aria-label={`${p.featured ? 'Remove featured status from' : 'Feature'} ${p.title}`}
+                      aria-pressed={p.featured}
+                      title={p.featured ? 'Remove from homepage feature' : 'Feature on homepage'}
+                      disabled={featureUpdatingId !== null}
+                      onClick={() => void toggleFeatured(p)}
+                    >
+                      <Star size={15} fill={p.featured ? 'currentColor' : 'none'} />
+                      <span>{p.featured ? 'Featured' : 'Set feature'}</span>
+                    </button>
                   </div>
                 ))}
               </div>
