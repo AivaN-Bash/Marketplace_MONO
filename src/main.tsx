@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowLeft,
@@ -18,7 +18,7 @@ import Cropper from 'react-easy-crop'
 import './style.css'
 
 type Product = {
-  id: number
+  id: string
   title: string
   category: string
   price: number
@@ -28,77 +28,35 @@ type Product = {
   tone: string
 }
 
-const products: Product[] = [
-  {
-    id: 1,
-    title: 'ARC Field Jacket',
-    category: 'Outerwear',
-    price: 148,
-    stock: 18,
-    badge: 'HOT',
-    tone: '#8a6a50',
-    image:
-      'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    id: 2,
-    title: 'VOID Runner 01',
-    category: 'Footwear',
-    price: 132,
-    stock: 9,
-    badge: 'NEW',
-    tone: '#77798b',
-    image:
-      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    id: 3,
-    title: 'TERRA Carry Tote',
-    category: 'Accessories',
-    price: 84,
-    stock: 24,
-    tone: '#aa7d55',
-    image:
-      'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    id: 4,
-    title: 'SABLE Knit Polo',
-    category: 'Tops',
-    price: 96,
-    stock: 11,
-    badge: 'LIMITED',
-    tone: '#69655f',
-    image:
-      'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    id: 5,
-    title: 'NOIR Utility Vest',
-    category: 'Outerwear',
-    price: 118,
-    stock: 7,
-    tone: '#403e43',
-    image:
-      'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    id: 6,
-    title: 'MONO Silver Watch',
-    category: 'Accessories',
-    price: 176,
-    stock: 5,
-    tone: '#77716b',
-    image:
-      'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85',
-  },
-]
+type ApiItem = {
+  id: string
+  title: string
+  category: string | null
+  priceCents: number
+  stockQty: number
+  imageUrl: string
+  badge: string | null
+}
+
+const toProduct = (item: ApiItem): Product => ({
+  id: item.id,
+  title: item.title,
+  category: item.category || 'Uncategorized',
+  price: item.priceCents / 100,
+  stock: item.stockQty,
+  badge: item.badge || undefined,
+  image: item.imageUrl,
+  tone: '#77716b',
+})
 
 function App() {
   const [admin, setAdmin] = useState(false),
     [loginOpen, setLoginOpen] = useState(false),
     [cartOpen, setCartOpen] = useState(false),
     [selected, setSelected] = useState<Product | null>(null)
+  const [products, setProducts] = useState<Product[]>([])
+  const [catalogLoading, setCatalogLoading] = useState(true)
+  const [catalogError, setCatalogError] = useState('')
   const [cart, setCart] = useState<Product[]>(() => {
       try {
         return JSON.parse(localStorage.getItem('monovault-cart') || '[]')
@@ -109,9 +67,38 @@ function App() {
     [query, setQuery] = useState(''),
     [category, setCategory] = useState('All'),
     [sort, setSort] = useState('Featured')
+  const refreshProducts = useCallback(async () => {
+    setCatalogLoading(true)
+    try {
+      const response = await fetch('/api/items')
+      if (!response.ok) throw new Error('The product catalog could not be loaded.')
+      const items: ApiItem[] = await response.json()
+      setProducts(items.map(toProduct))
+      setCatalogError('')
+    } catch (error) {
+      setCatalogError(
+        error instanceof Error ? error.message : 'The product catalog could not be loaded.',
+      )
+    } finally {
+      setCatalogLoading(false)
+    }
+  }, [])
+  useEffect(() => {
+    void refreshProducts()
+  }, [refreshProducts])
   useEffect(() => {
     localStorage.setItem('monovault-cart', JSON.stringify(cart))
   }, [cart])
+  useEffect(() => {
+    if (products.length === 0) return
+    setCart((current) =>
+      current
+        .map((item) =>
+          products.find((product) => product.id === item.id || product.title === item.title),
+        )
+        .filter((item): item is Product => item !== undefined),
+    )
+  }, [products])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -132,8 +119,15 @@ function App() {
     if (sort === 'Low to high') list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'High to low') list = [...list].sort((a, b) => b.price - a.price)
     return list
-  }, [category, query, sort])
-  const addToCart = (p: Product) => setCart((c) => [...c, p])
+  }, [category, products, query, sort])
+  const cartQuantity = (product: Product) => cart.filter((item) => item.id === product.id).length
+  const canAddToCart = (product: Product) => cartQuantity(product) < product.stock
+  const addToCart = (product: Product) =>
+    setCart((current) =>
+      current.filter((item) => item.id === product.id).length < product.stock
+        ? [...current, product]
+        : current,
+    )
   if (admin)
     return (
       <AdminDashboard
@@ -217,8 +211,8 @@ function App() {
           />
           <div className="hero-spec">
             <span>FEATURED / 01</span>
-            <strong>ARC FIELD JACKET</strong>
-            <b>$148</b>
+            <strong>{products[0]?.title.toUpperCase() ?? 'CURATED SELECTION'}</strong>
+            {products[0] && <b>${products[0].price}</b>}
           </div>
         </div>
       </section>
@@ -291,6 +285,11 @@ function App() {
             </label>
           </div>
         </div>
+        {catalogError && <p role="alert">{catalogError}</p>}
+        {catalogLoading && products.length === 0 && <p>Loading products...</p>}
+        {!catalogLoading && !catalogError && products.length === 0 && (
+          <p>No products are available.</p>
+        )}
         <div className="catalog-grid">
           {visible.map((p) => (
             <article className="catalog-card" key={p.id}>
@@ -305,11 +304,15 @@ function App() {
               <div className="catalog-meta">
                 <div>
                   <strong>{p.title}</strong>
-                  <span>{p.category}</span>
+                  <span>
+                    {p.category} · {p.stock} in stock
+                  </span>
                 </div>
                 <div className="price-column">
                   <strong>${p.price}</strong>
-                  <button onClick={() => addToCart(p)}>+ Add</button>
+                  <button disabled={!canAddToCart(p)} onClick={() => addToCart(p)}>
+                    {p.stock === 0 ? 'Sold out' : '+ Add'}
+                  </button>
                 </div>
               </div>
             </article>
@@ -323,7 +326,12 @@ function App() {
         <strong>{String(cart.length).padStart(2, '0')}</strong>
       </button>
       {selected && (
-        <ItemModal product={selected} onClose={() => setSelected(null)} onAdd={addToCart} />
+        <ItemModal
+          product={selected}
+          canAdd={canAddToCart(selected)}
+          onClose={() => setSelected(null)}
+          onAdd={addToCart}
+        />
       )}
       {cartOpen && (
         <CartDrawer
@@ -331,6 +339,7 @@ function App() {
           onClose={() => setCartOpen(false)}
           onRemove={(i) => setCart(cart.filter((_, n) => n !== i))}
           onClear={() => setCart([])}
+          onOrderComplete={refreshProducts}
         />
       )}
     </main>
@@ -338,8 +347,8 @@ function App() {
 }
 
 function AdminLogin({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: () => void }) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [email, setEmail] = useState(import.meta.env.DEV ? 'admin' : '')
+  const [password, setPassword] = useState(import.meta.env.DEV ? 'admin123' : '')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const submit = async (e: React.FormEvent) => {
@@ -502,10 +511,12 @@ function ImageCropper({
 
 function ItemModal({
   product,
+  canAdd,
   onClose,
   onAdd,
 }: {
   product: Product
+  canAdd: boolean
   onClose: () => void
   onAdd: (p: Product) => void
 }) {
@@ -519,9 +530,7 @@ function ItemModal({
           <img src={product.image} alt={product.title} />
         </div>
         <div className="modal-info">
-          <span className="modal-category">
-            {product.category} / {String(product.id).padStart(2, '0')}
-          </span>
+          <span className="modal-category">{product.category}</span>
           <h2>{product.title}</h2>
           <p>
             Precision-built essentials with a restrained profile and considered everyday utility.
@@ -536,8 +545,8 @@ function ItemModal({
           </div>
           <div className="modal-buy">
             <strong>${product.price}</strong>
-            <button onClick={() => onAdd(product)}>
-              Add to kit <Plus size={16} />
+            <button disabled={!canAdd} onClick={() => onAdd(product)}>
+              {product.stock === 0 ? 'Sold out' : 'Add to kit'} <Plus size={16} />
             </button>
           </div>
         </div>
@@ -551,11 +560,13 @@ function CartDrawer({
   onClose,
   onRemove,
   onClear,
+  onOrderComplete,
 }: {
   cart: Product[]
   onClose: () => void
   onRemove: (i: number) => void
   onClear: () => void
+  onOrderComplete: () => Promise<void>
 }) {
   const [email, setEmail] = useState('')
   const [checkingOut, setCheckingOut] = useState(false)
@@ -566,19 +577,27 @@ function CartDrawer({
     setCheckingOut(true)
     setConfirmation('')
     try {
+      const quantities = new Map<string, number>()
+      cart.forEach((product) => {
+        quantities.set(product.id, (quantities.get(product.id) ?? 0) + 1)
+      })
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customer_email: email,
-          total_cents: total * 100,
-          items: cart.map((p) => ({ item_id: p.id, quantity: 1 })),
+          customerEmail: email,
+          items: Array.from(quantities, ([itemId, quantity]) => ({ itemId, quantity })),
         }),
       })
+      if (response.status === 409) {
+        await onOrderComplete()
+        throw new Error('Some items no longer have enough stock. Review your cart and try again.')
+      }
       if (!response.ok) throw new Error('Checkout could not be completed')
-      const order = await response.json()
+      const order: { id: string } = await response.json()
       setConfirmation(`Order ${String(order.id).slice(0, 8).toUpperCase()} confirmed`)
       onClear()
+      await onOrderComplete()
     } catch (error) {
       setConfirmation(error instanceof Error ? error.message : 'Checkout failed')
     } finally {
@@ -650,21 +669,37 @@ function CartDrawer({
 
 function AdminDashboard({ onExit }: { onExit: () => void }) {
   const [active, setActive] = useState('Overview')
-  const [inventory, setInventory] = useState<Product[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('monovault-inventory') || 'null') || products
-    } catch {
-      return products
-    }
-  })
+  const [inventory, setInventory] = useState<Product[]>([])
+  const [inventoryError, setInventoryError] = useState('')
   const [cropFile, setCropFile] = useState('')
   const [preview, setPreview] = useState('')
   const [title, setTitle] = useState('')
   const [price, setPrice] = useState('148')
-  const [stock, setStock] = useState('12')
+  const [stock, setStock] = useState('100')
   const [category, setCategory] = useState('Outerwear')
   const [saving, setSaving] = useState(false)
   const nav = ['Overview', 'Inventory', 'Orders', 'Add Item']
+  useEffect(() => {
+    let active = true
+    const loadInventory = async () => {
+      try {
+        const response = await fetch('/api/admin/items', { credentials: 'include' })
+        if (!response.ok) throw new Error('Inventory could not be loaded.')
+        const items: ApiItem[] = await response.json()
+        if (active) setInventory(items.map(toProduct))
+      } catch (error) {
+        if (active) {
+          setInventoryError(
+            error instanceof Error ? error.message : 'Inventory could not be loaded.',
+          )
+        }
+      }
+    }
+    void loadInventory()
+    return () => {
+      active = false
+    }
+  }, [])
   const chooseFile = (file: File) => {
     if (
       file.size > 5 * 1024 * 1024 ||
@@ -685,34 +720,20 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
         body: JSON.stringify({
           title,
           description: '',
-          price_cents: Number(price) * 100,
-          stock_qty: Number(stock),
-          category_id: null,
-          image_url:
+          priceCents: Number(price) * 100,
+          stockQty: Number(stock),
+          category,
+          imageUrl:
             preview ||
             'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=85',
           badge: null,
-          is_featured: false,
-          is_published: true,
+          featured: false,
+          published: true,
         }),
       })
-      if (!response.ok) throw new Error('Item could not be saved')
-      const created: Product = {
-        id: Date.now(),
-        title: title || 'Untitled item',
-        category,
-        price: Number(price),
-        stock: Number(stock),
-        image:
-          preview ||
-          'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=85',
-        tone: '#77716b',
-      }
-      setInventory((current) => {
-        const next = [created, ...current]
-        localStorage.setItem('monovault-inventory', JSON.stringify(next))
-        return next
-      })
+      if (!response.ok) throw new Error('Item could not be saved.')
+      const created: ApiItem = await response.json()
+      setInventory((current) => [toProduct(created), ...current])
       setActive('Inventory')
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Unable to save item')
@@ -736,6 +757,7 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
           <ChevronDown size={14} />
         </button>
       </header>
+      {inventoryError && <p role="alert">{inventoryError}</p>}
       {active === 'Add Item' ? (
         <section className="dashboard editor-view">
           <div className="dashboard-top">

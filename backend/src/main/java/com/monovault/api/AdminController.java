@@ -1,11 +1,14 @@
 package com.monovault.api;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -21,20 +24,37 @@ public class AdminController {
         rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("slug"),
         rs.getString("description"), rs.getInt("price_cents"), rs.getInt("stock_qty"),
         rs.getString("image_url"), rs.getString("badge"), rs.getBoolean("is_featured"),
-        rs.getBoolean("is_published"));
+        rs.getBoolean("is_published"), rs.getString("category_name"));
+
+    @GetMapping("/items")
+    public List<Dtos.ItemResponse> listItems() {
+        return jdbc.query(
+            "SELECT i.*,c.name AS category_name FROM items i " +
+                "LEFT JOIN categories c ON c.id=i.category_id ORDER BY i.created_at DESC",
+            mapper);
+    }
 
     @PostMapping("/items")
     public ResponseEntity<Dtos.ItemResponse> create(@Valid @RequestBody Dtos.CreateItemRequest request) {
         UUID id = UUID.randomUUID();
+        List<UUID> categoryIds = jdbc.query(
+            "SELECT id FROM categories WHERE LOWER(name)=LOWER(?)",
+            (rs, row) -> rs.getObject("id", UUID.class), request.category().trim());
+        if (categoryIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown product category");
+        }
         String slug = request.title().trim().toLowerCase()
             .replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
         jdbc.update("""
             INSERT INTO items (id,category_id,title,slug,description,price_cents,stock_qty,image_url,badge,is_featured,is_published)
             VALUES (?,?,?,?,?,?,?,?,?,?,?)
-            """, id, request.categoryId(), request.title(), slug, request.description() == null ? "" : request.description(),
+            """, id, categoryIds.get(0), request.title(), slug, request.description() == null ? "" : request.description(),
             request.priceCents(), request.stockQty(), request.imageUrl(), request.badge(),
             request.featured(), request.published());
-        return ResponseEntity.status(201).body(jdbc.queryForObject("SELECT * FROM items WHERE id=?", mapper, id));
+        return ResponseEntity.status(201).body(jdbc.queryForObject(
+            "SELECT i.*,c.name AS category_name FROM items i " +
+                "LEFT JOIN categories c ON c.id=i.category_id WHERE i.id=?",
+            mapper, id));
     }
 
     @PatchMapping("/items/{id}")

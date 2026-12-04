@@ -21,7 +21,7 @@ npm run api:dev
 
 API: `http://localhost:8080`
 
-Local development uses H2 and demo admin credentials. Neon requires the `neon` Spring profile and environment variables documented in `.env.example`.
+Local development uses H2. Neon requires the `neon` Spring profile and environment variables documented in `.env.example`.
 
 ## Production deployment
 
@@ -40,4 +40,6 @@ The API allows the exact production and deployment hostnames from Vercel's syste
 
 ## Demo admin
 
-Local development uses demo credentials with H2. On Vercel, sign in with the exact username or email and password configured as `ADMIN_EMAIL` and `ADMIN_PASSWORD` (for example, `admin`); the login form does not prefill local demo credentials.
+The local H2 demo login is `admin` / `admin123`. On Vercel, sign in with the username or email and password configured as `ADMIN_EMAIL` and `ADMIN_PASSWORD`; never use the local demo password in production.
+
+The database migration seeds the storefront catalog with 100 units per item. Order checkout decrements each item's database stock transactionally; insufficient stock rejects the entire order.

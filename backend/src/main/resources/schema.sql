@@ -16,12 +16,12 @@ CREATE TABLE IF NOT EXISTS categories (
 
 CREATE TABLE IF NOT EXISTS items (
   id UUID DEFAULT RANDOM_UUID() PRIMARY KEY,
-  category_id UUID,
+  category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
   title VARCHAR(255) NOT NULL,
   slug VARCHAR(255) UNIQUE NOT NULL,
   description VARCHAR(4000) NOT NULL DEFAULT '',
-  price_cents INT NOT NULL,
-  stock_qty INT NOT NULL DEFAULT 0,
+  price_cents INT NOT NULL CHECK (price_cents >= 0),
+  stock_qty INT NOT NULL DEFAULT 100 CHECK (stock_qty >= 0),
   image_url VARCHAR(2000) NOT NULL,
   secondary_image_url VARCHAR(2000),
   badge VARCHAR(50),
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS orders (
 
 CREATE TABLE IF NOT EXISTS order_items (
   id UUID DEFAULT RANDOM_UUID() PRIMARY KEY,
-  order_id UUID NOT NULL,
-  item_id UUID,
-  quantity INT NOT NULL
+  order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  item_id UUID REFERENCES items(id) ON DELETE SET NULL,
+  quantity INT NOT NULL CHECK (quantity > 0)
 );
