@@ -21,6 +21,21 @@ API: `http://localhost:8080`
 
 Local development uses H2 and demo admin credentials. Neon requires the `neon` Spring profile and environment variables documented in `.env.example`.
 
+## Production deployment
+
+Vercel Services deploy the storefront and Spring Boot API as two container services in the same project. Requests under `/api/` route to Spring Boot; all other paths route to the storefront, so the browser uses one origin for the API and secure admin cookies. The project root in Vercel must be the repository root (`.`).
+
+1. Rotate any Neon password that has been shared. Do not commit or share the replacement.
+2. In Vercel, set the project's Function Region to Singapore (`sin1`), set `PORT=8080` for Production and Preview, and keep **Enable access to System Environment Variables** enabled. Ensure the project is not forcing the old Rust framework/build configuration.
+3. Add these Vercel environment variables for the API: `SPRING_PROFILES_ACTIVE=neon`, `DATABASE_URL` (Neon JDBC URL), `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET` (at least 32 random characters), `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
+4. Deploy the `main` branch. The Vercel Services and Container Runtime features are Beta; the configuration builds both containers and runs Flyway against Neon.
+
+You can use `.env.example` with Vercel's **Import .env** option after replacing every placeholder locally. Do not import it unchanged or commit actual credentials.
+
+Vercel Container Runtime and Services are Beta and use metered compute. The Hobby plan currently includes monthly compute allowances; check Vercel Usage and billing because exceeding allowances can pause deployments or require paid usage.
+
+The API allows the exact production and deployment hostnames from Vercel's system variables for credentialed CORS; no wildcard Vercel origin is used.
+
 ## Demo admin
 
 Use only in local development. Replace demo credentials with Neon-backed Argon2 authentication before production.
