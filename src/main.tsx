@@ -20,6 +20,7 @@ import './style.css'
 type Product = {
   id: string
   title: string
+  description: string
   category: string
   price: number
   stock: number
@@ -31,6 +32,7 @@ type Product = {
 type ApiItem = {
   id: string
   title: string
+  description: string | null
   category: string | null
   priceCents: number
   stockQty: number
@@ -41,6 +43,7 @@ type ApiItem = {
 const toProduct = (item: ApiItem): Product => ({
   id: item.id,
   title: item.title,
+  description: item.description?.trim() || 'A considered essential designed for everyday use.',
   category: item.category || 'Uncategorized',
   price: item.priceCents / 100,
   stock: item.stockQty,
@@ -50,10 +53,19 @@ const toProduct = (item: ApiItem): Product => ({
 })
 
 function App() {
-  const [admin, setAdmin] = useState(false),
-    [loginOpen, setLoginOpen] = useState(false),
+  const [route, setRoute] = useState(() => `${window.location.pathname}${window.location.search}`),
+    [admin, setAdmin] = useState(false),
+    [adminReady, setAdminReady] = useState(false),
     [cartOpen, setCartOpen] = useState(false),
     [selected, setSelected] = useState<Product | null>(null)
+  const [inStockOnly, setInStockOnly] = useState(false)
+  const [routePath, routeQuery = ''] = route.split('?')
+  const isShopPage = routePath === '/shop'
+  const navigate = useCallback((path: string) => {
+    window.history.pushState({}, '', path)
+    setRoute(`${window.location.pathname}${window.location.search}`)
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [])
   const [products, setProducts] = useState<Product[]>([])
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState('')
@@ -67,6 +79,27 @@ function App() {
     [query, setQuery] = useState(''),
     [category, setCategory] = useState('All'),
     [sort, setSort] = useState('Featured')
+  useEffect(() => {
+    const onPopState = () => setRoute(`${window.location.pathname}${window.location.search}`)
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+  useEffect(() => {
+    let active = true
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then((response) => {
+        if (active) setAdmin(response.ok)
+      })
+      .catch(() => {
+        if (active) setAdmin(false)
+      })
+      .finally(() => {
+        if (active) setAdminReady(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
   const refreshProducts = useCallback(async () => {
     setCatalogLoading(true)
     try {
@@ -104,7 +137,6 @@ function App() {
       if (event.key === 'Escape') {
         setSelected(null)
         setCartOpen(false)
-        setLoginOpen(false)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -114,12 +146,17 @@ function App() {
     let list = products.filter(
       (p) =>
         (category === 'All' || p.category === category) &&
+        (!inStockOnly || p.stock > 0) &&
         `${p.title} ${p.category}`.toLowerCase().includes(query.toLowerCase()),
     )
     if (sort === 'Low to high') list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'High to low') list = [...list].sort((a, b) => b.price - a.price)
     return list
-  }, [category, products, query, sort])
+  }, [category, inStockOnly, products, query, sort])
+  const categories = useMemo(
+    () => ['All', ...Array.from(new Set(products.map((product) => product.category))).sort()],
+    [products],
+  )
   const cartQuantity = (product: Product) => cart.filter((item) => item.id === product.id).length
   const canAddToCart = (product: Product) => cartQuantity(product) < product.stock
   const addToCart = (product: Product) =>
@@ -128,39 +165,59 @@ function App() {
         ? [...current, product]
         : current,
     )
-  if (admin)
-    return (
-      <AdminDashboard
-        onExit={async () => {
-          await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(
-            () => {},
-          )
-          setAdmin(false)
-        }}
-      />
-    )
-  if (loginOpen)
+  const returnToStorefront = () => {
+    void refreshProducts()
+    navigate('/')
+  }
+  const buyNow = (product: Product) => {
+    if (!canAddToCart(product)) return
+    addToCart(product)
+    setCartOpen(true)
+  }
+  const logoutAdmin = async () => {
+    const response = await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
+    if (!response.ok) throw new Error('Could not sign out. Please try again.')
+    setAdmin(false)
+    returnToStorefront()
+  }
+  if (routePath === '/admin') {
+    if (!adminReady) {
+      return (
+        <main className="login-screen">
+          <p>Checking admin access…</p>
+        </main>
+      )
+    }
+    if (admin) {
+      return (
+        <AdminDashboard
+          initialSection={
+            new URLSearchParams(routeQuery).get('section') === 'add-item' ? 'Add Item' : 'Overview'
+          }
+          onStorefront={returnToStorefront}
+          onLogout={logoutAdmin}
+        />
+      )
+    }
     return (
       <AdminLogin
-        onCancel={() => setLoginOpen(false)}
+        onCancel={() => navigate('/')}
         onSuccess={() => {
-          setLoginOpen(false)
           setAdmin(true)
+          navigate('/')
         }}
       />
     )
+  }
   return (
-    <main className="storefront">
+    <main className={`storefront${isShopPage ? ' shop-page' : ''}`}>
       <nav className="pill-nav">
-        <button className="brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+        <button className="brand" onClick={() => navigate('/')}>
           <span className="brand-mark">M</span>
           <span>MONO/VAULT</span>
         </button>
-        <button
-          className="nav-category"
-          onClick={() => document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth' })}
-        >
-          Shop <ChevronDown size={14} />
+        <button className="nav-category" onClick={() => navigate(isShopPage ? '/' : '/shop')}>
+          {isShopPage ? 'Home' : 'Shop'} <ChevronDown size={14} />
         </button>
         <label className="nav-search">
           <Search size={16} />
@@ -171,109 +228,113 @@ function App() {
             aria-label="Search items"
           />
         </label>
-        <button className="admin-trigger" onClick={() => setLoginOpen(true)}>
-          Admin
+        <button className="admin-trigger" onClick={() => navigate('/admin')}>
+          {admin ? 'Dashboard' : 'Admin'}
         </button>
         <button className="cart-trigger" onClick={() => setCartOpen(true)}>
           <ShoppingBag size={17} />
           <span>{cart.length}</span>
         </button>
       </nav>
-      <section className="hero-section">
-        <div className="grain" />
-        <div className="orb orb-one" />
-        <div className="orb orb-two" />
-        <div className="city-silhouette" aria-hidden="true" />
-        <div className="hero-copy">
-          <div className="hero-kicker">
-            <span>01</span> / CURATED DROP
-          </div>
-          <h1>
-            RANGE
-            <br />
-            <em>STATE</em>
-          </h1>
-          <p>
-            Objects for the in-between.
-            <br />
-            Selected for motion and utility.
-          </p>
-          <button
-            className="hero-button"
-            onClick={() =>
-              document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth' })
-            }
-          >
-            Explore drop <ArrowRight size={18} />
-          </button>
-        </div>
-        <div className="hero-model">
-          <span className="vertical-note">COLLECTION / 001</span>
-          <img
-            src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1100&q=90"
-            alt="Model wearing the featured collection"
-          />
-          <div className="hero-spec">
-            <span>FEATURED / 01</span>
-            <strong>{products[0]?.title.toUpperCase() ?? 'CURATED SELECTION'}</strong>
-            {products[0] && <b>${products[0].price}</b>}
-          </div>
-        </div>
-      </section>
-      <section className="rail-section">
-        <div className="rail-heading">
-          <div>
-            <span>NEW ARRIVALS</span>
-            <h2 className="editorial-heading">
-              THE CURRENT EDIT <span className="script-accent">Fresh finds</span>
-            </h2>
-          </div>
-          <div className="rail-controls">
-            <button
-              aria-label="Previous"
-              onClick={() =>
-                document
-                  .querySelector('.product-rail')
-                  ?.scrollBy({ left: -320, behavior: 'smooth' })
-              }
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <button
-              aria-label="Next"
-              onClick={() =>
-                document.querySelector('.product-rail')?.scrollBy({ left: 320, behavior: 'smooth' })
-              }
-            >
-              <ArrowRight size={18} />
+      {!isShopPage && (
+        <section className="hero-section">
+          <div className="grain" />
+          <div className="orb orb-one" />
+          <div className="orb orb-two" />
+          <div className="city-silhouette" aria-hidden="true" />
+          <div className="hero-copy">
+            <div className="hero-kicker">
+              <span>01</span> / CURATED DROP
+            </div>
+            <h1>
+              RANGE
+              <br />
+              <em>STATE</em>
+            </h1>
+            <p>
+              Objects for the in-between.
+              <br />
+              Selected for motion and utility.
+            </p>
+            <button className="hero-button" onClick={() => navigate('/shop')}>
+              Explore drop <ArrowRight size={18} />
             </button>
           </div>
-        </div>
-        <div className="product-rail">
-          {products.slice(0, 5).map((p, i) => (
-            <article className="rail-card" key={p.id} onClick={() => setSelected(p)}>
-              {p.badge && <span className="badge">{p.badge}</span>}
-              <span className="rail-index">0{i + 1}</span>
-              <img src={p.image} alt={p.title} />
-              <div className="rail-meta">
-                <strong>{p.title}</strong>
-                <span>${p.price}</span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+          <div className="hero-model">
+            <span className="vertical-note">COLLECTION / 001</span>
+            <img
+              src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1100&q=90"
+              alt="Model wearing the featured collection"
+            />
+            <div className="hero-spec">
+              <span>FEATURED / 01</span>
+              <strong>{products[0]?.title.toUpperCase() ?? 'CURATED SELECTION'}</strong>
+              {products[0] && <b>${products[0].price}</b>}
+            </div>
+          </div>
+        </section>
+      )}
+      {!isShopPage && (
+        <section className="rail-section">
+          <div className="rail-heading">
+            <div>
+              <span>NEW ARRIVALS</span>
+              <h2 className="editorial-heading">
+                THE CURRENT EDIT <span className="script-accent">Fresh finds</span>
+              </h2>
+            </div>
+            <div className="rail-controls">
+              <button
+                aria-label="Previous"
+                onClick={() =>
+                  document
+                    .querySelector('.product-rail')
+                    ?.scrollBy({ left: -320, behavior: 'smooth' })
+                }
+              >
+                <ArrowLeft size={18} />
+              </button>
+              <button
+                aria-label="Next"
+                onClick={() =>
+                  document
+                    .querySelector('.product-rail')
+                    ?.scrollBy({ left: 320, behavior: 'smooth' })
+                }
+              >
+                <ArrowRight size={18} />
+              </button>
+            </div>
+          </div>
+          <div className="product-rail">
+            {products.slice(0, 5).map((p, i) => (
+              <article className="rail-card" key={p.id} onClick={() => setSelected(p)}>
+                {p.badge && <span className="badge">{p.badge}</span>}
+                <span className="rail-index">0{i + 1}</span>
+                <img src={p.image} alt={p.title} />
+                <div className="rail-meta">
+                  <strong>{p.title}</strong>
+                  <span>${p.price}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="catalog" id="catalog">
         <div className="catalog-heading">
           <div>
-            <span>ALL OBJECTS</span>
+            <span>{isShopPage ? `SHOP / ${products.length} OBJECTS` : 'ALL OBJECTS'}</span>
             <h2 className="editorial-heading">
-              MARKETPLACE <span className="script-accent">Objects with intent</span>
+              {isShopPage ? 'SHOP THE COLLECTION' : 'MARKETPLACE'}
+              <span className="script-accent">
+                {isShopPage ? 'Find your next essential' : 'Objects with intent'}
+              </span>
             </h2>
           </div>
           <div className="catalog-tools">
             <div className="category-tabs">
-              {['All', 'Outerwear', 'Tops', 'Footwear', 'Accessories'].map((n) => (
+              {categories.map((n) => (
                 <button
                   key={n}
                   className={category === n ? 'active' : ''}
@@ -291,6 +352,18 @@ function App() {
                 <option>High to low</option>
               </select>
             </label>
+            <button
+              className={`stock-filter${inStockOnly ? ' active' : ''}`}
+              aria-pressed={inStockOnly}
+              onClick={() => setInStockOnly((current) => !current)}
+            >
+              In stock
+            </button>
+            {admin && !isShopPage && (
+              <button className="home-add-item" onClick={() => navigate('/admin?section=add-item')}>
+                <Plus size={16} /> Add item
+              </button>
+            )}
           </div>
         </div>
         {catalogError && <p role="alert">{catalogError}</p>}
@@ -301,25 +374,45 @@ function App() {
         <div className="catalog-grid">
           {visible.map((p) => (
             <article className="catalog-card" key={p.id}>
+              <div className="product-card-top">
+                <div className="product-card-kickers">
+                  <span className="product-card-category">{p.category}</span>
+                  {p.badge && <span className="product-card-badge">{p.badge}</span>}
+                </div>
+                <span className={`product-stock${p.stock === 0 ? ' sold-out' : ''}`}>
+                  {p.stock === 0 ? 'Sold out' : 'In stock'}
+                </span>
+              </div>
               <button
                 className="catalog-image"
                 onClick={() => setSelected(p)}
                 style={{ background: p.tone }}
+                aria-label={`View ${p.title}`}
               >
-                {p.badge && <span className="badge">{p.badge}</span>}
                 <img src={p.image} alt={p.title} />
+                <span className="product-price-tag">${p.price}</span>
               </button>
-              <div className="catalog-meta">
-                <div>
-                  <strong>{p.title}</strong>
-                  <span>
-                    {p.category} · {p.stock} in stock
-                  </span>
+              <div className="product-card-copy">
+                <h3>{p.title}</h3>
+                <p>{p.description}</p>
+                <div className="product-shipping">
+                  <Package size={16} />
+                  <span>Shipping calculated at checkout</span>
                 </div>
-                <div className="price-column">
-                  <strong>${p.price}</strong>
-                  <button disabled={!canAddToCart(p)} onClick={() => addToCart(p)}>
-                    {p.stock === 0 ? 'Sold out' : '+ Add'}
+                <div className="product-card-actions">
+                  <button
+                    className="product-add-button"
+                    disabled={!canAddToCart(p)}
+                    onClick={() => addToCart(p)}
+                  >
+                    {p.stock === 0 ? 'Sold out' : 'Add to kit'}
+                  </button>
+                  <button
+                    className="product-buy-button"
+                    disabled={!canAddToCart(p)}
+                    onClick={() => buyNow(p)}
+                  >
+                    Buy with QR <ArrowRight size={16} />
                   </button>
                 </div>
               </div>
@@ -339,6 +432,7 @@ function App() {
           canAdd={canAddToCart(selected)}
           onClose={() => setSelected(null)}
           onAdd={addToCart}
+          onBuy={buyNow}
         />
       )}
       {cartOpen && (
@@ -541,11 +635,13 @@ function ItemModal({
   canAdd,
   onClose,
   onAdd,
+  onBuy,
 }: {
   product: Product
   canAdd: boolean
   onClose: () => void
   onAdd: (p: Product) => void
+  onBuy: (p: Product) => void
 }) {
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
@@ -559,9 +655,7 @@ function ItemModal({
         <div className="modal-info">
           <span className="modal-category">{product.category}</span>
           <h2>{product.title}</h2>
-          <p>
-            Precision-built essentials with a restrained profile and considered everyday utility.
-          </p>
+          <p>{product.description}</p>
           <div className="spec-row">
             <span>STOCK</span>
             <strong>{product.stock} available</strong>
@@ -572,12 +666,52 @@ function ItemModal({
           </div>
           <div className="modal-buy">
             <strong>${product.price}</strong>
-            <button disabled={!canAdd} onClick={() => onAdd(product)}>
-              {product.stock === 0 ? 'Sold out' : 'Add to kit'} <Plus size={16} />
-            </button>
+            <div className="modal-buy-actions">
+              <button disabled={!canAdd} onClick={() => onAdd(product)}>
+                {product.stock === 0 ? 'Sold out' : 'Add to kit'} <Plus size={16} />
+              </button>
+              <button disabled={!canAdd} onClick={() => onBuy(product)}>
+                Buy with QR <ArrowRight size={16} />
+              </button>
+            </div>
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function DemoQrCode() {
+  const finders: [number, number][] = [
+    [0, 0],
+    [14, 0],
+    [0, 14],
+  ]
+  const cells = Array.from({ length: 21 * 21 }, (_, index) => {
+    const x = index % 21
+    const y = Math.floor(index / 21)
+    const origin = finders.find(
+      ([left, top]) => x >= left && x < left + 7 && y >= top && y < top + 7,
+    )
+    let dark = (x * 7 + y * 11 + x * y * 3) % 17 < 8
+    if (origin) {
+      const dx = x - origin[0]
+      const dy = y - origin[1]
+      dark =
+        dx === 0 || dy === 0 || dx === 6 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4)
+    }
+    return (
+      <span
+        aria-hidden="true"
+        className={dark ? 'demo-qr-cell dark' : 'demo-qr-cell'}
+        key={index}
+      />
+    )
+  })
+
+  return (
+    <div className="demo-qr-grid" role="img" aria-label="Mock QR graphic, not scannable">
+      {cells}
     </div>
   )
 }
@@ -622,7 +756,9 @@ function CartDrawer({
       }
       if (!response.ok) throw new Error('Checkout could not be completed')
       const order: { id: string } = await response.json()
-      setConfirmation(`Order ${String(order.id).slice(0, 8).toUpperCase()} confirmed`)
+      setConfirmation(
+        `Demo order ${String(order.id).slice(0, 8).toUpperCase()} confirmed. No payment was taken.`,
+      )
       onClear()
       await onOrderComplete()
     } catch (error) {
@@ -670,8 +806,18 @@ function CartDrawer({
           <strong>${total}</strong>
         </div>
         {cart.length > 0 && (
+          <section className="demo-payment">
+            <DemoQrCode />
+            <div className="demo-payment-copy">
+              <span>MOCK CHECKOUT</span>
+              <strong>Scan to simulate payment</strong>
+              <p>This demo QR is not scannable. No real payment is processed.</p>
+            </div>
+          </section>
+        )}
+        {cart.length > 0 && (
           <label className="checkout-email">
-            Email for order
+            Email for order receipt
             <input
               type="email"
               value={email}
@@ -685,7 +831,7 @@ function CartDrawer({
           disabled={cart.length === 0 || checkingOut || !email}
           onClick={checkout}
         >
-          {checkingOut ? 'Processing...' : 'Complete order'}
+          {checkingOut ? 'Processing...' : 'Confirm demo order'}
           <ArrowRight size={18} />
         </button>
         {confirmation && cart.length > 0 && <p className="checkout-status">{confirmation}</p>}
@@ -694,18 +840,38 @@ function CartDrawer({
   )
 }
 
-function AdminDashboard({ onExit }: { onExit: () => void }) {
-  const [active, setActive] = useState('Overview')
+function AdminDashboard({
+  initialSection,
+  onStorefront,
+  onLogout,
+}: {
+  initialSection: 'Overview' | 'Add Item'
+  onStorefront: () => void
+  onLogout: () => Promise<void>
+}) {
+  const [active, setActive] = useState<'Overview' | 'Inventory' | 'Orders' | 'Add Item'>(
+    initialSection,
+  )
   const [inventory, setInventory] = useState<Product[]>([])
   const [inventoryError, setInventoryError] = useState('')
+  const [logoutError, setLogoutError] = useState('')
   const [cropFile, setCropFile] = useState('')
   const [preview, setPreview] = useState('')
   const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
   const [price, setPrice] = useState('148')
   const [stock, setStock] = useState('100')
   const [category, setCategory] = useState('Outerwear')
   const [saving, setSaving] = useState(false)
-  const nav = ['Overview', 'Inventory', 'Orders', 'Add Item']
+  const nav = ['Overview', 'Inventory', 'Orders'] as const
+  const signOut = async () => {
+    setLogoutError('')
+    try {
+      await onLogout()
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : 'Could not sign out.')
+    }
+  }
   useEffect(() => {
     let active = true
     const loadInventory = async () => {
@@ -746,7 +912,7 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title,
-          description: '',
+          description,
           priceCents: Number(price) * 100,
           stockQty: Number(stock),
           category,
@@ -771,27 +937,32 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
   return (
     <main className="admin">
       <header className="admin-header">
-        <button className="brand admin-brand" onClick={onExit}>
+        <button className="brand admin-brand" onClick={onStorefront}>
           <span className="brand-mark">M</span>
           <span>MONO/VAULT</span>
+        </button>
+        <button className="admin-shop-link" onClick={onStorefront}>
+          Visit shop <ArrowRight size={15} />
         </button>
         <div className="admin-title">
           <span>CONTROL ROOM</span>
           <strong>Good morning, Alex</strong>
         </div>
         <button
-          className="header-add-item"
-          aria-label="Add item"
-          onClick={() => setActive('Add Item')}
+          className="profile"
+          aria-label="Sign out"
+          title="Sign out"
+          onClick={() => void signOut()}
         >
-          <Plus size={16} />
-          <span>Add item</span>
-        </button>
-        <button className="profile">
           <span>AJ</span>
           <ChevronDown size={14} />
         </button>
       </header>
+      {logoutError && (
+        <p className="admin-error" role="alert">
+          {logoutError}
+        </p>
+      )}
       {inventoryError && <p role="alert">{inventoryError}</p>}
       {active === 'Add Item' ? (
         <section className="dashboard editor-view">
@@ -853,7 +1024,11 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
               </div>
               <label>
                 Description
-                <textarea placeholder="Brief product description" />
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Brief product description"
+                />
               </label>
               <button className="save-item" disabled={saving} onClick={saveItem}>
                 {saving ? 'Saving...' : 'Publish item'}
@@ -880,9 +1055,6 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
               <h1>INVENTORY</h1>
               <span className="script-accent">Everything in its place</span>
             </div>
-            <button className="date-button" onClick={() => setActive('Add Item')}>
-              <Plus size={14} /> New item
-            </button>
           </div>
           <div className="inventory-page">
             <div className="inventory-head">
@@ -982,9 +1154,6 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
                   <span>RECENT INVENTORY</span>
                   <strong>Live stock</strong>
                 </div>
-                <button onClick={() => setActive('Add Item')}>
-                  <Plus size={15} /> New item
-                </button>
               </div>
               <div className="inventory-table">
                 {inventory.slice(0, 4).map((p) => (
@@ -1025,7 +1194,7 @@ function AdminDashboard({ onExit }: { onExit: () => void }) {
       )}
       <nav className="admin-dock">
         {nav.map((name, i) => {
-          const Icon = i === 0 ? LayoutDashboard : i === 1 ? Package : i === 2 ? Zap : Plus
+          const Icon = i === 0 ? LayoutDashboard : i === 1 ? Package : Zap
           return (
             <button
               key={name}
