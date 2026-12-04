@@ -18,6 +18,7 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -184,6 +185,10 @@ class OrderControllerIntegrationTest {
             .andExpect(jsonPath("$.email").value(CUSTOMER_EMAIL));
         mockMvc.perform(get("/api/admin/items").cookie(customerCookie))
             .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/auth/customer/logout").cookie(customerCookie))
+            .andExpect(status().isNoContent())
+            .andExpect(result -> assertTrue(
+                result.getResponse().getHeader(HttpHeaders.SET_COOKIE).contains("Max-Age=0")));
 
         mockMvc.perform(post("/api/auth/customer/login")
                 .contentType(MediaType.APPLICATION_JSON)

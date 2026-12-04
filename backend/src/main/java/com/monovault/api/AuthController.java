@@ -123,7 +123,7 @@ public class AuthController {
 
     @PostMapping("/customer/logout")
     public ResponseEntity<Void> logoutCustomer(HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, sessionCookie("customer_token", "").maxAge(0).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, sessionCookie("customer_token", "", 0).toString());
         return ResponseEntity.noContent().build();
     }
 
@@ -140,8 +140,12 @@ public class AuthController {
     }
 
     private ResponseCookie sessionCookie(String name, String value) {
+        return sessionCookie(name, value, 28800);
+    }
+
+    private ResponseCookie sessionCookie(String name, String value, long maxAgeSeconds) {
         return ResponseCookie.from(name, value)
-            .httpOnly(true).secure(cookieSecure).sameSite("Lax").path("/").maxAge(28800).build();
+            .httpOnly(true).secure(cookieSecure).sameSite("Lax").path("/").maxAge(maxAgeSeconds).build();
     }
 
     private String resolveAdminEmail(String identifier) {
@@ -161,7 +165,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, sessionCookie("admin_token", "").maxAge(0).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, sessionCookie("admin_token", "", 0).toString());
         return ResponseEntity.noContent().build();
     }
 
