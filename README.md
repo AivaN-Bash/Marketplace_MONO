@@ -40,6 +40,6 @@ The API allows the exact production and deployment hostnames from Vercel's syste
 
 ## Demo admin
 
-The local H2 demo login is `admin` / `admin123`. On Vercel, sign in with the username or email and password configured as `ADMIN_EMAIL` and `ADMIN_PASSWORD`; never use the local demo password in production.
+The local H2 demo login is `admin` / `admin123`. On Vercel, sign in with `ADMIN_EMAIL` or the part before `@` as the username, and use `ADMIN_PASSWORD`. Email matching is case-insensitive; never use the local demo password in production.
 
 The database migration seeds the storefront catalog with 100 units per item. Order checkout decrements each item's database stock transactionally; insufficient stock rejects the entire order.

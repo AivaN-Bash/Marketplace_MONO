@@ -156,7 +156,10 @@ function App() {
           <span className="brand-mark">M</span>
           <span>MONO/VAULT</span>
         </button>
-        <button className="nav-category">
+        <button
+          className="nav-category"
+          onClick={() => document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth' })}
+        >
           Shop <ChevronDown size={14} />
         </button>
         <label className="nav-search">
@@ -165,8 +168,8 @@ function App() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search items"
+            aria-label="Search items"
           />
-          <kbd>⌘ K</kbd>
         </label>
         <button className="admin-trigger" onClick={() => setLoginOpen(true)}>
           Admin
@@ -180,6 +183,7 @@ function App() {
         <div className="grain" />
         <div className="orb orb-one" />
         <div className="orb orb-two" />
+        <div className="city-silhouette" aria-hidden="true" />
         <div className="hero-copy">
           <div className="hero-kicker">
             <span>01</span> / CURATED DROP
@@ -347,7 +351,7 @@ function App() {
 }
 
 function AdminLogin({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: () => void }) {
-  const [email, setEmail] = useState(import.meta.env.DEV ? 'admin' : '')
+  const [identifier, setIdentifier] = useState(import.meta.env.DEV ? 'admin' : '')
   const [password, setPassword] = useState(import.meta.env.DEV ? 'admin123' : '')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -359,13 +363,30 @@ function AdminLogin({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: 
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: identifier, password }),
         credentials: 'include',
       })
-      if (!response.ok) throw new Error('Invalid email or password')
+      if (response.status === 401) throw new Error('Username or password is incorrect.')
+      if (!response.ok) {
+        throw new Error(
+          `The sign-in service returned an error (${response.status}). Try again later.`,
+        )
+      }
+      const session = await fetch('/api/auth/me', { credentials: 'include' })
+      if (!session.ok) {
+        throw new Error(
+          'Your credentials were accepted, but the admin session could not be verified.',
+        )
+      }
       onSuccess()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in')
+      setError(
+        err instanceof TypeError
+          ? 'Unable to reach the sign-in service. Check your connection and try again.'
+          : err instanceof Error
+            ? err.message
+            : 'Unable to sign in.',
+      )
     } finally {
       setLoading(false)
     }
@@ -393,8 +414,8 @@ function AdminLogin({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: 
             Admin username or email
             <input
               type="text"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               autoComplete="username"
               placeholder="admin"
               required
@@ -406,6 +427,7 @@ function AdminLogin({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: 
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
               required
             />
           </label>

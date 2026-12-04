@@ -22,7 +22,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+    "ADMIN_EMAIL=store-admin@example.test",
+    "ADMIN_PASSWORD=integration-password"
+})
 @AutoConfigureMockMvc
 class OrderControllerIntegrationTest {
     @Autowired
@@ -72,6 +75,26 @@ class OrderControllerIntegrationTest {
         mockMvc.perform(get("/api/admin/items").cookie(new Cookie("admin_token", token)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(6)));
+    }
+
+    @Test
+    void configuredAdminCanSignInWithUsernameOrCaseInsensitiveEmail() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"store-admin\",\"password\":\"integration-password\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("store-admin@example.test"));
+
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"STORE-ADMIN@EXAMPLE.TEST\",\"password\":\"integration-password\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("store-admin@example.test"));
+
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"store-admin\",\"password\":\"incorrect\"}"))
+            .andExpect(status().isUnauthorized());
     }
 
     @Test
