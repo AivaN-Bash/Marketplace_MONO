@@ -1,0 +1,26 @@
+package com.monovault.api;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import java.util.List;
+import java.util.UUID;
+
+public class Dtos {
+    public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+    public record LoginResponse(UUID id, String email, String displayName) {}
+    public record ItemResponse(UUID id, String title, String slug, String description, int priceCents,
+                               int stockQty, String imageUrl, String badge, boolean featured, boolean published) {}
+    public record CreateItemRequest(@NotBlank String title, String description,
+                                    @Min(0) int priceCents, @Min(0) int stockQty,
+                                    UUID categoryId, @NotBlank String imageUrl, String badge,
+                                    boolean featured, boolean published) {}
+    public record UpdateItemRequest(String title, Integer priceCents, Integer stockQty,
+                                    Boolean featured, Boolean published) {}
+    public record OrderItemRequest(UUID itemId, @Min(1) int quantity) {}
+    public record CreateOrderRequest(@Email @NotBlank String customerEmail, @Min(0) int totalCents,
+                                     @NotEmpty List<OrderItemRequest> items) {}
+    public record OrderResponse(UUID id, String customerEmail, int totalCents, String status) {}
+    public record MetricsResponse(int activeSales, long revenueCents, long unitsSold, int score) {}
+}
