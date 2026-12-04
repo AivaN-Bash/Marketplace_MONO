@@ -390,20 +390,25 @@ function App() {
               <br />
               <em>STATE</em>
             </h1>
-            <p>
-              Objects for the in-between.
-              <br />
-              Selected for motion and utility.
-            </p>
+            <p>Layers for the commute, changing weather, and the long way home.</p>
             <button className="hero-button" onClick={scrollToCatalog}>
               Scroll to collection <ArrowDown size={18} />
             </button>
           </div>
           <div className="hero-model">
-            <span className="vertical-note">COLLECTION / 001</span>
+            <span className="hero-script" aria-hidden="true">
+              Worn on repeat
+            </span>
             <img
-              src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1100&q=90"
-              alt="Model wearing the featured collection"
+              src={
+                featuredProduct?.image ??
+                'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1100&q=90'
+              }
+              alt={
+                featuredProduct
+                  ? `Featured ${featuredProduct.title}`
+                  : 'Model wearing the featured collection'
+              }
             />
             <div className="hero-spec">
               <span>FEATURED / 01</span>
