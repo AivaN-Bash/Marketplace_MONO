@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -499,11 +499,16 @@ export default function App() {
           ))}
         </div>
       </section>
-      <button className="floating-cart" onClick={() => setCartOpen(true)}>
-        <span>
-          <ShoppingBag size={16} /> YOUR KIT
+      <button
+        className="floating-cart"
+        aria-label={`Open shopping bag (${cart.length} ${cart.length === 1 ? 'item' : 'items'})`}
+        onClick={() => setCartOpen(true)}
+      >
+        <span className="floating-cart-label">
+          <ShoppingBag size={17} strokeWidth={2} />
+          <span>{cart.length > 0 ? `Bag · $${cart.reduce((s, p) => s + p.price, 0)}` : 'View bag'}</span>
         </span>
-        <strong>{String(cart.length).padStart(2, '0')}</strong>
+        <strong>{cart.length}</strong>
       </button>
       {selected && (
         <ItemModal
