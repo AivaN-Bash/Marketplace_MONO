@@ -1,25 +1,22 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
-  LayoutDashboard,
   Menu,
   Package,
   Plus,
   Search,
   ShoppingBag,
   SlidersHorizontal,
-  Star,
-  Users,
   UserRound,
   X,
-  Zap,
 } from 'lucide-react'
+import AdminDashboard from './components/AdminDashboard'
 import AdminLogin from './components/AdminLogin'
 import CartDrawer from './components/CartDrawer'
 import CustomerAccount from './components/CustomerAccount'
-import { ImageCropper, ItemModal } from './components/ProductDialogs'
+import { ItemModal } from './components/ProductDialogs'
 import StorefrontHero from './components/StorefrontHero'
 import { toProduct } from './lib/products'
 import type { ApiItem, Customer, Product } from './types'
@@ -146,6 +143,7 @@ export default function App() {
   const visible = useMemo(() => {
     let list = products.filter(
       (p) =>
+        (isShopPage || p.featured) &&
         (category === 'All' || p.category === category) &&
         (!inStockOnly || p.stock > 0) &&
         `${p.title} ${p.category}`.toLowerCase().includes(query.toLowerCase()),
@@ -156,7 +154,7 @@ export default function App() {
     if (sort === 'Low to high') list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'High to low') list = [...list].sort((a, b) => b.price - a.price)
     return list
-  }, [category, inStockOnly, products, query, sort])
+  }, [category, inStockOnly, isShopPage, products, query, sort])
   const categories = useMemo(
     () => ['All', ...Array.from(new Set(products.map((product) => product.category))).sort()],
     [products],
@@ -203,7 +201,7 @@ export default function App() {
     if (!customerReady) {
       return (
         <main className="login-screen">
-          <p>Checking your account…</p>
+          <p>Checking your accountโ€ฆ</p>
         </main>
       )
     }
@@ -224,7 +222,7 @@ export default function App() {
     if (!adminReady) {
       return (
         <main className="login-screen">
-          <p>Checking admin access…</p>
+          <p>Checking admin accessโ€ฆ</p>
         </main>
       )
     }
@@ -245,7 +243,7 @@ export default function App() {
         onCustomer={() => navigate('/account')}
         onSuccess={() => {
           setAdmin(true)
-          navigate('/')
+          navigate('/admin')
         }}
       />
     )
@@ -383,52 +381,73 @@ export default function App() {
       <section className="catalog" id="catalog">
         <div className="catalog-heading">
           <div>
-            <span>{isShopPage ? `SHOP / ${products.length} OBJECTS` : 'ALL OBJECTS'}</span>
+            <span>{isShopPage ? `SHOP / ${products.length} OBJECTS` : 'FEATURED SELECTION'}</span>
             <h2 className="editorial-heading">
-              {isShopPage ? 'SHOP THE COLLECTION' : 'MARKETPLACE'}
+              {isShopPage ? 'SHOP THE COLLECTION' : 'FEATURED ITEMS'}
               <span className="script-accent">
-                {isShopPage ? 'Find your next essential' : 'Objects with intent'}
+                {isShopPage ? 'Find your next essential' : 'Curated by the studio'}
               </span>
             </h2>
           </div>
           <div className="catalog-tools">
-            <div className="category-tabs">
-              {categories.map((n) => (
+            {isShopPage ? (
+              <>
+                <div className="category-tabs">
+                  {categories.map((n) => (
+                    <button
+                      key={n}
+                      className={category === n ? 'active' : ''}
+                      onClick={() => setCategory(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+                <label className="sort-button">
+                  <SlidersHorizontal size={15} />
+                  <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                    <option>Featured</option>
+                    <option>Low to high</option>
+                    <option>High to low</option>
+                  </select>
+                </label>
                 <button
-                  key={n}
-                  className={category === n ? 'active' : ''}
-                  onClick={() => setCategory(n)}
+                  className={`stock-filter${inStockOnly ? ' active' : ''}`}
+                  aria-pressed={inStockOnly}
+                  onClick={() => setInStockOnly((current) => !current)}
                 >
-                  {n}
+                  In stock
                 </button>
-              ))}
-            </div>
-            <label className="sort-button">
-              <SlidersHorizontal size={15} />
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option>Featured</option>
-                <option>Low to high</option>
-                <option>High to low</option>
-              </select>
-            </label>
-            <button
-              className={`stock-filter${inStockOnly ? ' active' : ''}`}
-              aria-pressed={inStockOnly}
-              onClick={() => setInStockOnly((current) => !current)}
-            >
-              In stock
-            </button>
-            {admin && !isShopPage && (
-              <button className="home-add-item" onClick={() => navigate('/admin?section=add-item')}>
-                <Plus size={16} /> Add item
-              </button>
+              </>
+            ) : (
+              <>
+                <button className="view-shop-button" onClick={() => navigate('/shop')}>
+                  View all in shop <ArrowRight size={16} />
+                </button>
+                {admin && (
+                  <button className="home-add-item" onClick={() => navigate('/admin')}>
+                    <Plus size={16} /> Manage featured
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
         {catalogError && <p role="alert">{catalogError}</p>}
         {catalogLoading && products.length === 0 && <p>Loading products...</p>}
-        {!catalogLoading && !catalogError && products.length === 0 && (
-          <p>No products are available.</p>
+        {!catalogLoading && !catalogError && visible.length === 0 && (
+          <div className="featured-empty">
+            <p>
+              {isShopPage
+                ? 'No products match your filter.'
+                : 'No featured items selected yet.'}
+            </p>
+            {!isShopPage && (
+              <button className="view-shop-button" onClick={() => navigate('/shop')}>
+                Browse full shop <ArrowRight size={16} />
+              </button>
+            )}
+          </div>
         )}
         <div className="catalog-grid">
           {visible.map((p) => (
@@ -504,444 +523,6 @@ export default function App() {
           onOrderComplete={refreshProducts}
         />
       )}
-    </main>
-  )
-}
-
-function AdminDashboard({
-  initialSection,
-  onStorefront,
-  onLogout,
-}: {
-  initialSection: 'Overview' | 'Add Item'
-  onStorefront: () => void
-  onLogout: () => Promise<void>
-}) {
-  const [active, setActive] = useState<'Overview' | 'Inventory' | 'Orders' | 'Add Item'>(
-    initialSection,
-  )
-  const [inventory, setInventory] = useState<Product[]>([])
-  const [inventoryError, setInventoryError] = useState('')
-  const [logoutError, setLogoutError] = useState('')
-  const [cropFile, setCropFile] = useState('')
-  const [preview, setPreview] = useState('')
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [price, setPrice] = useState('148')
-  const [stock, setStock] = useState('100')
-  const [category, setCategory] = useState('Outerwear')
-  const [featured, setFeatured] = useState(false)
-  const [featureUpdatingId, setFeatureUpdatingId] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const nav = ['Overview', 'Inventory', 'Orders'] as const
-  const signOut = async () => {
-    setLogoutError('')
-    try {
-      await onLogout()
-    } catch (error) {
-      setLogoutError(error instanceof Error ? error.message : 'Could not sign out.')
-    }
-  }
-  useEffect(() => {
-    let active = true
-    const loadInventory = async () => {
-      try {
-        const response = await fetch('/api/admin/items', { credentials: 'include' })
-        if (!response.ok) throw new Error('Inventory could not be loaded.')
-        const items: ApiItem[] = await response.json()
-        if (active) setInventory(items.map(toProduct))
-      } catch (error) {
-        if (active) {
-          setInventoryError(
-            error instanceof Error ? error.message : 'Inventory could not be loaded.',
-          )
-        }
-      }
-    }
-    void loadInventory()
-    return () => {
-      active = false
-    }
-  }, [])
-  const chooseFile = (file: File) => {
-    if (
-      file.size > 5 * 1024 * 1024 ||
-      !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)
-    ) {
-      alert('Use a PNG, JPG or WebP under 5MB.')
-      return
-    }
-    setCropFile(URL.createObjectURL(file))
-  }
-  const saveItem = async () => {
-    setSaving(true)
-    try {
-      const response = await fetch('/api/admin/items', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          description,
-          priceCents: Number(price) * 100,
-          stockQty: Number(stock),
-          category,
-          imageUrl:
-            preview ||
-            'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=85',
-          badge: null,
-          featured,
-          published: true,
-        }),
-      })
-      if (!response.ok) throw new Error('Item could not be saved.')
-      const created: ApiItem = await response.json()
-      const createdProduct = toProduct(created)
-      setInventory((current) => [
-        createdProduct,
-        ...current.map((item) => ({
-          ...item,
-          featured: createdProduct.featured ? false : item.featured,
-        })),
-      ])
-      setFeatured(false)
-      setActive('Inventory')
-    } catch (error) {
-      alert(error instanceof Error ? error.message : 'Unable to save item')
-    } finally {
-      setSaving(false)
-    }
-  }
-  const toggleFeatured = async (product: Product) => {
-    const nextFeatured = !product.featured
-    setFeatureUpdatingId(product.id)
-    setInventoryError('')
-    try {
-      const response = await fetch(`/api/admin/items/${product.id}`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ featured: nextFeatured }),
-      })
-      if (!response.ok) throw new Error('Featured product could not be updated.')
-      setInventory((current) =>
-        current.map((item) => ({
-          ...item,
-          featured: item.id === product.id ? nextFeatured : nextFeatured ? false : item.featured,
-        })),
-      )
-    } catch (error) {
-      setInventoryError(
-        error instanceof Error ? error.message : 'Featured product could not be updated.',
-      )
-    } finally {
-      setFeatureUpdatingId(null)
-    }
-  }
-  return (
-    <main className="admin">
-      <header className="admin-header">
-        <button className="brand admin-brand" onClick={onStorefront}>
-          <span className="brand-mark">M</span>
-          <span>MONO/VAULT</span>
-        </button>
-        <button className="admin-shop-link" onClick={onStorefront}>
-          Visit shop <ArrowRight size={15} />
-        </button>
-        <div className="admin-title">
-          <span>CONTROL ROOM</span>
-          <strong>Good morning, Alex</strong>
-        </div>
-        <button
-          className="profile"
-          aria-label="Sign out"
-          title="Sign out"
-          onClick={() => void signOut()}
-        >
-          <span>AJ</span>
-          <ChevronDown size={14} />
-        </button>
-      </header>
-      {logoutError && (
-        <p className="admin-error" role="alert">
-          {logoutError}
-        </p>
-      )}
-      {inventoryError && <p role="alert">{inventoryError}</p>}
-      {active === 'Add Item' ? (
-        <section className="dashboard editor-view">
-          <div className="dashboard-top">
-            <div>
-              <span>INVENTORY / NEW</span>
-              <h1>ADD ITEM</h1>
-              <span className="script-accent">Make room for a new find</span>
-            </div>
-            <button className="date-button" onClick={() => setActive('Inventory')}>
-              Cancel
-            </button>
-          </div>
-          <div className="item-editor">
-            <div className="image-editor">
-              <span>PRODUCT IMAGE</span>
-              {preview ? (
-                <img src={preview} alt="Cropped product" />
-              ) : (
-                <label className="drop-zone">
-                  <Plus size={24} />
-                  <strong>Drop or choose image</strong>
-                  <span>PNG, JPG or WebP — max 5MB</span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => e.target.files?.[0] && chooseFile(e.target.files[0])}
-                  />
-                </label>
-              )}
-            </div>
-            <div className="item-fields">
-              <label>
-                Title
-                <input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Arc Field Jacket"
-                />
-              </label>
-              <label>
-                Category
-                <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                  <option>Outerwear</option>
-                  <option>Tops</option>
-                  <option>Footwear</option>
-                  <option>Accessories</option>
-                </select>
-              </label>
-              <div className="field-row">
-                <label>
-                  Price
-                  <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
-                </label>
-                <label>
-                  Stock
-                  <input type="number" value={stock} onChange={(e) => setStock(e.target.value)} />
-                </label>
-              </div>
-              <label>
-                Description
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Brief product description"
-                />
-              </label>
-              <label className="featured-option">
-                <input
-                  type="checkbox"
-                  checked={featured}
-                  onChange={(e) => setFeatured(e.target.checked)}
-                />
-                <span>
-                  Feature on homepage
-                  <small>Replaces the current featured product.</small>
-                </span>
-              </label>
-              <button className="save-item" disabled={saving} onClick={saveItem}>
-                {saving ? 'Saving...' : 'Publish item'}
-                <ArrowRight size={17} />
-              </button>
-            </div>
-          </div>
-          {cropFile && (
-            <ImageCropper
-              file={cropFile}
-              onClose={() => setCropFile('')}
-              onConfirm={(blob) => {
-                setPreview(URL.createObjectURL(blob))
-                setCropFile('')
-              }}
-            />
-          )}
-        </section>
-      ) : active === 'Inventory' ? (
-        <section className="dashboard">
-          <div className="dashboard-top">
-            <div>
-              <span>CONTROL / STOCK</span>
-              <h1>INVENTORY</h1>
-              <span className="script-accent">Everything in its place</span>
-            </div>
-          </div>
-          <div className="inventory-page">
-            <div className="inventory-head">
-              <div>
-                <span>ALL PRODUCTS</span>
-                <strong>{inventory.length} items</strong>
-              </div>
-            </div>
-            <div className="inventory-table">
-              {inventory.map((p) => (
-                <div className="inventory-row" key={p.id}>
-                  <img src={p.image} alt="" />
-                  <strong>{p.title}</strong>
-                  <span>{p.category}</span>
-                  <b>${p.price}</b>
-                  <span className="stock-pill">{p.stock} in stock</span>
-                  <button
-                    className={`feature-toggle${p.featured ? ' active' : ''}`}
-                    aria-label={`${p.featured ? 'Remove featured status from' : 'Feature'} ${p.title}`}
-                    aria-pressed={p.featured}
-                    title={p.featured ? 'Remove from homepage feature' : 'Feature on homepage'}
-                    disabled={featureUpdatingId !== null}
-                    onClick={() => void toggleFeatured(p)}
-                  >
-                    <Star size={15} fill={p.featured ? 'currentColor' : 'none'} />
-                    <span>{p.featured ? 'Featured' : 'Set feature'}</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : active === 'Orders' ? (
-        <section className="dashboard">
-          <div className="dashboard-top">
-            <div>
-              <span>SALES / LOG</span>
-              <h1>ORDERS</h1>
-              <span className="script-accent">Store activity</span>
-            </div>
-          </div>
-          <div className="orders-empty">
-            <Package size={30} />
-            <h2>No active orders</h2>
-            <p>New storefront orders will appear here.</p>
-          </div>
-        </section>
-      ) : (
-        <section className="dashboard">
-          <div className="dashboard-top">
-            <div>
-              <span>PERFORMANCE / 7 DAYS</span>
-              <h1>OVERVIEW</h1>
-              <span className="script-accent">At a glance</span>
-            </div>
-            <button className="date-button">
-              May 12 — May 18 <ChevronDown size={14} />
-            </button>
-          </div>
-          <div className="bento-grid">
-            <article className="metric-card dark-card">
-              <span>ACTIVE SALES</span>
-              <strong>24</strong>
-              <div className="trend">
-                <b>+12.8%</b>
-                <span>from last week</span>
-              </div>
-              <svg viewBox="0 0 320 80" preserveAspectRatio="none">
-                <path d="M0 68 C40 68,45 38,80 48 S130 58,155 28 S205 42,228 20 S275 31,320 8" />
-              </svg>
-            </article>
-            <article className="metric-card">
-              <span>NET REVENUE</span>
-              <strong>$18,420</strong>
-              <div className="mini-bars">
-                {[45, 64, 38, 72, 58, 88, 67, 92, 74, 82].map((h, i) => (
-                  <i key={i} style={{ height: `${h}%` }} />
-                ))}
-              </div>
-            </article>
-            <article className="metric-card">
-              <span>UNITS SOLD</span>
-              <strong>186</strong>
-              <div className="unit-progress">
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                  <i key={n} />
-                ))}
-              </div>
-              <p>82% of monthly target</p>
-            </article>
-            <article className="metric-card gauge-card">
-              <span>STORE SCORE</span>
-              <div className="gauge">
-                <div className="gauge-ring">
-                  <strong>84</strong>
-                  <small>/100</small>
-                </div>
-              </div>
-              <p>
-                <b>Excellent</b>
-                <span>Stock health</span>
-              </p>
-            </article>
-            <article className="inventory-card">
-              <div className="inventory-head">
-                <div>
-                  <span>RECENT INVENTORY</span>
-                  <strong>Live stock</strong>
-                </div>
-              </div>
-              <div className="inventory-table">
-                {inventory.slice(0, 4).map((p) => (
-                  <div className="inventory-row" key={p.id}>
-                    <img src={p.image} alt="" />
-                    <strong>{p.title}</strong>
-                    <span>{p.category}</span>
-                    <b>${p.price}</b>
-                    <span className="stock-pill">{p.stock} in stock</span>
-                    <button
-                      className={`feature-toggle${p.featured ? ' active' : ''}`}
-                      aria-label={`${p.featured ? 'Remove featured status from' : 'Feature'} ${p.title}`}
-                      aria-pressed={p.featured}
-                      title={p.featured ? 'Remove from homepage feature' : 'Feature on homepage'}
-                      disabled={featureUpdatingId !== null}
-                      onClick={() => void toggleFeatured(p)}
-                    >
-                      <Star size={15} fill={p.featured ? 'currentColor' : 'none'} />
-                      <span>{p.featured ? 'Featured' : 'Set feature'}</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </article>
-            <article className="activity-card">
-              <span>ACTIVITY</span>
-              <div className="activity-item">
-                <div className="activity-icon">
-                  <Package size={16} />
-                </div>
-                <p>
-                  <strong>14 orders</strong>
-                  <span>processed today</span>
-                </p>
-              </div>
-              <div className="activity-item">
-                <div className="activity-icon terracotta">
-                  <Users size={16} />
-                </div>
-                <p>
-                  <strong>38 visitors</strong>
-                  <span>converted this week</span>
-                </p>
-              </div>
-            </article>
-          </div>
-        </section>
-      )}
-      <nav className="admin-dock">
-        {nav.map((name, i) => {
-          const Icon = i === 0 ? LayoutDashboard : i === 1 ? Package : Zap
-          return (
-            <button
-              key={name}
-              className={active === name ? 'active' : ''}
-              onClick={() => setActive(name)}
-            >
-              <Icon size={17} />
-              <span>{name}</span>
-            </button>
-          )
-        })}
-      </nav>
     </main>
   )
 }

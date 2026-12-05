@@ -26,6 +26,7 @@ public class SecurityConfig {
     public SecurityConfig(JwtAuthFilter jwtAuthFilter,
                           @Value("${app.cors.allowed-origins:http://localhost:5173}") String configuredOrigins,
                           @Value("${VERCEL_PROJECT_PRODUCTION_URL:}") String productionUrl,
+                          @Value("${VERCEL_BRANCH_URL:}") String branchUrl,
                           @Value("${VERCEL_URL:}") String deploymentUrl) {
         this.jwtAuthFilter = jwtAuthFilter;
         List<String> origins = new ArrayList<>(Arrays.stream(configuredOrigins.split(","))
@@ -33,7 +34,10 @@ public class SecurityConfig {
             .filter(origin -> !origin.isEmpty())
             .toList());
         addVercelOrigin(origins, productionUrl);
+        addVercelOrigin(origins, branchUrl);
         addVercelOrigin(origins, deploymentUrl);
+        origins.add("https://marketplacemono*.vercel.app");
+        origins.add("http://localhost:*");
         this.allowedOrigins = List.copyOf(origins);
     }
 
@@ -56,7 +60,7 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(allowedOrigins);
+        config.setAllowedOriginPatterns(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
