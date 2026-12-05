@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, ShoppingBag, X } from 'lucide-react'
-import type { Product } from '../../types'
+import type { Product } from '../types'
 
 function DemoQrCode() {
   const finders: [number, number][] = [
@@ -37,26 +37,23 @@ function DemoQrCode() {
   )
 }
 
-type CartDrawerProps = {
-  cart: Product[]
-  onClose: () => void
-  onRemove: (index: number) => void
-  onClear: () => void
-  onOrderComplete: () => Promise<void>
-}
-
 export default function CartDrawer({
   cart,
   onClose,
   onRemove,
   onClear,
   onOrderComplete,
-}: CartDrawerProps) {
+}: {
+  cart: Product[]
+  onClose: () => void
+  onRemove: (index: number) => void
+  onClear: () => void
+  onOrderComplete: () => Promise<void>
+}) {
   const [email, setEmail] = useState('')
   const [checkingOut, setCheckingOut] = useState(false)
   const [confirmation, setConfirmation] = useState('')
   const total = cart.reduce((sum, product) => sum + product.price, 0)
-
   const checkout = async () => {
     if (!email || cart.length === 0) return
     setCheckingOut(true)
@@ -100,15 +97,14 @@ export default function CartDrawer({
             <span>YOUR SELECTION</span>
             <h2>Cart / {String(cart.length).padStart(2, '0')}</h2>
           </div>
-          <button aria-label="Close cart" onClick={onClose}>
+          <button onClick={onClose}>
             <X size={18} />
           </button>
         </div>
-
         <div className="drawer-items">
           {cart.length === 0 ? (
             <div className="empty-cart">
-              <ShoppingBag size={28} />
+              <ShoppingBag size={30} />
               <p>{confirmation || 'Your kit is empty.'}</p>
             </div>
           ) : (
@@ -120,19 +116,17 @@ export default function CartDrawer({
                   <span>Qty 1</span>
                 </div>
                 <b>${product.price}</b>
-                <button aria-label={`Remove ${product.title}`} onClick={() => onRemove(index)}>
+                <button onClick={() => onRemove(index)}>
                   <X size={14} />
                 </button>
               </div>
             ))
           )}
         </div>
-
         <div className="drawer-total">
           <span>SUBTOTAL</span>
           <strong>${total}</strong>
         </div>
-
         {cart.length > 0 && (
           <section className="demo-payment">
             <DemoQrCode />
@@ -143,7 +137,6 @@ export default function CartDrawer({
             </div>
           </section>
         )}
-
         {cart.length > 0 && (
           <label className="checkout-email">
             Email for order receipt
@@ -155,16 +148,14 @@ export default function CartDrawer({
             />
           </label>
         )}
-
         <button
           className="checkout"
           disabled={cart.length === 0 || checkingOut || !email}
           onClick={checkout}
         >
-          {checkingOut ? 'Processing…' : 'Confirm demo order'}
-          <ArrowRight size={17} />
+          {checkingOut ? 'Processing...' : 'Confirm demo order'}
+          <ArrowRight size={18} />
         </button>
-
         {confirmation && cart.length > 0 && <p className="checkout-status">{confirmation}</p>}
       </aside>
     </div>
