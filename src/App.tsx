@@ -161,10 +161,6 @@ export default function App() {
     () => ['All', ...Array.from(new Set(products.map((product) => product.category))).sort()],
     [products],
   )
-  const featuredProduct = useMemo(
-    () => products.find((product) => product.featured) ?? products[0],
-    [products],
-  )
   const cartQuantity = (product: Product) => cart.filter((item) => item.id === product.id).length
   const canAddToCart = (product: Product) => cartQuantity(product) < product.stock
   const addToCart = (product: Product) =>
@@ -335,7 +331,7 @@ export default function App() {
         </div>
       </nav>
       {!isShopPage && (
-        <StorefrontHero featuredProduct={featuredProduct} onScrollToCatalog={scrollToCatalog} />
+        <StorefrontHero onScrollToCatalog={scrollToCatalog} />
       )}
       {!isShopPage && (
         <section className="rail-section">

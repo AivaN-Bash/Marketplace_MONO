@@ -1,22 +1,17 @@
 /* Fonts (Libre Caslon Display, Courier Prime) are loaded in src/style.css */
+
 /* ------------------------------------------------------------------
-   POISE hero — editorial poster with Apple-style motion
-   Load: blur-to-sharp, staggered, long expo ease.
-   Scroll / pointer: eased custom properties (--scroll, --px, --py)
-   applied through the independent `translate` / `scale` properties so
-   they compose with the keyframed `transform` entrance animations.
+   POISE hero — editorial poster.
+   Layers: paper → title → photo (sky cut out) → copy.
+   Motion: soft fades + a slow, gentle wave on the title letters.
 ------------------------------------------------------------------- */
 .poise-hero {
   --paper: #efe6d3;
   --ink-slate: #4b5b73;
   --ink-soft: #3d4555;
   --blush: #d9a196;
-  --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.25, 0.1, 0.25, 1);
   --edge: max(48px, calc((100% - 1120px) / 2));
-  --scroll: 0;
-  --px: 0;
-  --py: 0;
 
   position: relative;
   isolation: isolate;
@@ -27,7 +22,7 @@
   color: var(--ink-soft);
 }
 
-/* Paper: warm vignette + grain + halftone dots */
+/* Paper: warm vignette + grain */
 .poise-paper {
   position: absolute;
   inset: 0;
@@ -35,9 +30,8 @@
   pointer-events: none;
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(255, 250, 238, 0.9), transparent 60%),
-    radial-gradient(140% 120% at 50% 50%, transparent 55%, rgba(120, 96, 60, 0.18) 100%),
+    radial-gradient(140% 120% at 50% 50%, transparent 55%, rgba(120, 96, 60, 0.16) 100%),
     var(--paper);
-  animation: poise-fade 0.9s var(--ease-soft) both;
 }
 .poise-paper::after {
   position: absolute;
@@ -48,50 +42,10 @@
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
 }
 
-/* ---------------- Photo ---------------- */
-.poise-photo {
-  position: absolute;
-  z-index: 1;
-  inset: auto 0 0;
-  height: 80%;
-  margin: 0;
-  translate: calc(var(--px) * -10px) calc(var(--scroll) * 90px + var(--py) * -6px);
-  scale: calc(1.02 + var(--scroll) * 0.06);
-  will-change: translate, scale;
-}
-.poise-photo-inner {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 26%);
-  animation: poise-photo-in 2.2s var(--ease-apple) 0.1s both;
-  transform-origin: 50% 70%;
-}
-.poise-photo-inner img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: 50% 30%;
-  filter: sepia(0.16) saturate(0.86) contrast(1.03) brightness(1.02);
-}
-/* Halftone print texture on the photo */
-.poise-photo-inner::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  pointer-events: none;
-  opacity: 0.16;
-  mix-blend-mode: multiply;
-  background-image: radial-gradient(rgba(40, 34, 28, 0.9) 0.8px, transparent 1.3px);
-  background-size: 4px 4px;
-}
-
-/* ---------------- Title ---------------- */
+/* ---------------- Title (behind the photo) ---------------- */
 .poise-title {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   left: 0;
   right: 0;
   top: clamp(120px, 21%, 190px);
@@ -106,17 +60,35 @@
   letter-spacing: 0;
   text-transform: uppercase;
   color: var(--ink-slate);
-  mix-blend-mode: multiply;
   pointer-events: none;
-  translate: calc(var(--px) * 14px) calc(var(--scroll) * -140px + var(--py) * 6px);
-  scale: calc(1 + var(--scroll) * 0.14);
-  opacity: calc(1 - var(--scroll) * 1.3);
-  will-change: translate, scale, opacity;
 }
 .poise-title span {
   display: inline-block;
-  animation: poise-letter-in 1.6s var(--ease-apple) both;
-  animation-delay: calc(0.35s + var(--i) * 0.075s);
+  animation:
+    poise-fade 2.2s var(--ease-soft) both,
+    poise-wave 7s ease-in-out infinite;
+  animation-delay:
+    calc(0.3s + var(--i) * 0.18s),
+    calc(var(--i) * -0.7s);
+}
+
+/* ---------------- Photo (sky is transparent) ---------------- */
+.poise-photo {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: 80%;
+  margin: 0;
+  pointer-events: none;
+  animation: poise-fade 1.8s var(--ease-soft) both;
+}
+.poise-photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 50% 30%;
+  filter: sepia(0.16) saturate(0.86) contrast(1.03) brightness(1.02);
 }
 
 /* ---------------- Haiku ---------------- */
@@ -130,77 +102,16 @@
   gap: 4px;
   font: 400 clamp(14px, 1.15vw, 17px) / 1.5 'Courier Prime', 'Courier New', monospace;
   color: var(--ink-soft);
-  translate: 0 calc(var(--scroll) * -60px);
-  opacity: calc(1 - var(--scroll) * 1.8);
 }
 .poise-haiku span {
   display: block;
-  animation: poise-rise-blur 1.3s var(--ease-apple) both;
+  animation: poise-fade 1.6s var(--ease-soft) both;
 }
 .poise-haiku span:nth-child(1) {
-  animation-delay: 0.95s;
+  animation-delay: 1s;
 }
 .poise-haiku span:nth-child(2) {
-  animation-delay: 1.08s;
-}
-
-/* ---------------- Featured inset ---------------- */
-.poise-featured {
-  position: absolute;
-  z-index: 3;
-  right: var(--edge);
-  top: 116px;
-  width: clamp(170px, 15vw, 210px);
-  translate: calc(var(--px) * -6px) calc(var(--scroll) * -50px);
-  opacity: calc(1 - var(--scroll) * 1.8);
-}
-.poise-featured-card {
-  display: grid;
-  gap: 8px;
-  text-align: center;
-  animation: poise-card-in 1.4s var(--ease-apple) 1.15s both;
-}
-.poise-featured-frame {
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border: 3px solid var(--ink-slate);
-  background: #d8cfbd;
-  box-shadow: 0 18px 40px -22px rgba(60, 48, 30, 0.55);
-}
-.poise-featured-frame img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  transition: transform 1.2s var(--ease-apple);
-  animation: poise-zoom-settle 2s var(--ease-apple) 1.15s both;
-}
-.poise-featured-card:hover .poise-featured-frame img {
-  transform: scale(1.06);
-}
-.poise-featured-label {
-  font: 700 10px 'Courier Prime', monospace;
-  letter-spacing: 0.14em;
-  color: var(--ink-soft);
-}
-.poise-featured-meta {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-top: -4px;
-  font: 400 11px 'Courier Prime', monospace;
-  color: #6b6556;
-  text-transform: uppercase;
-}
-.poise-featured-meta strong {
-  font-weight: 400;
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.poise-featured-meta b {
-  color: var(--ink-slate);
+  animation-delay: 1.25s;
 }
 
 /* ---------------- CTA ---------------- */
@@ -209,30 +120,7 @@
   z-index: 3;
   left: var(--edge);
   bottom: 44px;
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-  translate: 0 calc(var(--scroll) * -30px);
-  opacity: calc(1 - var(--scroll) * 2);
-}
-.poise-kicker,
-.poise-button {
-  animation: poise-rise-blur 1.3s var(--ease-apple) both;
-}
-.poise-kicker {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(239, 230, 211, 0.82);
-  backdrop-filter: blur(8px);
-  font: 700 11px 'Courier Prime', monospace;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  animation-delay: 1.25s;
-}
-.poise-kicker em {
-  font-style: normal;
-  color: #b4675a;
+  animation: poise-fade 1.6s var(--ease-soft) 1.5s both;
 }
 .poise-button {
   height: 52px;
@@ -246,22 +134,15 @@
   color: var(--paper);
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  white-space: nowrap;
   box-shadow: 0 14px 30px -14px rgba(36, 44, 60, 0.7);
-  animation-delay: 1.35s;
   transition:
-    transform 0.6s var(--ease-apple),
-    box-shadow 0.6s var(--ease-apple),
+    transform 0.5s var(--ease-soft),
     background-color 0.4s var(--ease-soft);
 }
 .poise-button:hover {
-  transform: translateY(-2px) scale(1.02);
+  transform: translateY(-2px);
   background: #3f4e66;
-  box-shadow: 0 20px 36px -16px rgba(36, 44, 60, 0.8);
-}
-.poise-button:active {
-  transform: scale(0.98);
-  transition-duration: 0.15s;
 }
 .poise-button:focus-visible {
   outline: 2px solid var(--ink-slate);
@@ -276,75 +157,23 @@
   background: var(--blush);
   color: #2e2a2a;
 }
-.poise-button-icon svg {
-  animation: scroll-nudge 1.8s ease-in-out 2.4s infinite;
-}
 
 /* ---------------- Keyframes ---------------- */
 @keyframes poise-fade {
   from {
     opacity: 0;
   }
-}
-@keyframes poise-photo-in {
-  from {
-    opacity: 0;
-    transform: scale(1.16);
-    filter: blur(14px);
-    clip-path: inset(14% 10% 0 10% round 32px);
-  }
-  60% {
-    filter: blur(0);
-  }
   to {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
-    clip-path: inset(0 0 0 0 round 0);
   }
 }
-@keyframes poise-letter-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.32em) scale(0.96);
-    filter: blur(16px);
+@keyframes poise-wave {
+  0%,
+  100% {
+    transform: translateY(0);
   }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
-}
-@keyframes poise-rise-blur {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-    filter: blur(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
-}
-@keyframes poise-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(22px) scale(0.94);
-    filter: blur(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
-}
-@keyframes poise-zoom-settle {
-  from {
-    scale: 1.25;
-  }
-  to {
-    scale: 1;
+  50% {
+    transform: translateY(-0.03em);
   }
 }
 
@@ -356,18 +185,13 @@
   }
   .poise-haiku {
     top: 108px;
-    max-width: 52%;
-  }
-  .poise-featured {
-    top: 104px;
-    width: 150px;
   }
   .poise-title {
     top: 200px;
     font-size: clamp(110px, 21vw, 200px);
   }
   .poise-photo {
-    height: 74%;
+    height: 76%;
   }
 }
 @media (max-width: 600px) {
@@ -378,40 +202,27 @@
     left: 16px;
     right: 16px;
     top: 90px;
-    max-width: none;
     text-align: center;
     font-size: 13px;
   }
-  .poise-featured {
-    display: none;
-  }
   .poise-title {
-    top: 170px;
+    top: 190px;
     font-size: clamp(84px, 25vw, 140px);
     gap: 0.02em;
   }
   .poise-photo {
-    height: 72%;
-  }
-  .poise-photo-inner img {
-    object-position: 50% 30%;
+    height: 76%;
   }
   .poise-cta {
-    left: 50%;
+    left: 0;
+    right: 0;
     bottom: 28px;
-    justify-items: center;
-    translate: -50% calc(var(--scroll) * -30px);
-  }
-  .poise-button {
-    white-space: nowrap;
+    display: flex;
+    justify-content: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .poise-hero * {
     animation: none !important;
-    filter: none;
-  }
-  .poise-photo-inner img {
-    filter: sepia(0.16) saturate(0.86) contrast(1.03);
   }
 }
