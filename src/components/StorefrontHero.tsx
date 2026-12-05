@@ -20,10 +20,13 @@ export default function StorefrontHero({
         <div className="hero-kicker">
           <span>01</span> / CURATED DROP
         </div>
-        <h1>
-          RANGE
-          <br />
-          <em>STATE</em>
+        <h1 className="hero-title">
+          <span className="hero-title-line">
+            <span>RANGE</span>
+          </span>
+          <span className="hero-title-line">
+            <em>STATE</em>
+          </span>
         </h1>
         <p>Everyday pieces made for the long way home.</p>
         <button className="hero-button" onClick={onScrollToCatalog}>
