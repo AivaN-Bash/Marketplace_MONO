@@ -1,161 +1,185 @@
 /* Fonts (Libre Caslon Display, Courier Prime) are loaded in src/style.css */
 
 /* ------------------------------------------------------------------
-   POISE hero — editorial poster.
-   Layers: paper → title → photo (sky cut out) → copy.
-   Motion: soft fades + a slow, gentle wave on the title letters.
+   POISE hero — centered editorial composition with Apple-style polish.
+   Layers: paper (0) → title (1) → photo cutout (2) → bottom scrim (3) → copy/CTA (4).
+   Motion: soft fades + a light, gentle wave on the title letters.
 ------------------------------------------------------------------- */
 .poise-hero {
   --paper: #efe6d3;
   --ink-slate: #4b5b73;
   --ink-soft: #3d4555;
-  --blush: #d9a196;
-  --ease-soft: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --edge: max(48px, calc((100% - 1120px) / 2));
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: relative;
   isolation: isolate;
-  height: min(880px, max(700px, 100vh));
-  height: min(880px, max(700px, 100svh));
+  height: min(940px, max(720px, 100vh));
+  height: min(940px, max(720px, 100svh));
   overflow: hidden;
   background: var(--paper);
   color: var(--ink-soft);
 }
 
-/* Paper: warm vignette + grain */
+/* Warm editorial paper backdrop + subtle film grain */
 .poise-paper {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(120% 80% at 50% 0%, rgba(255, 250, 238, 0.9), transparent 60%),
-    radial-gradient(140% 120% at 50% 50%, transparent 55%, rgba(120, 96, 60, 0.16) 100%),
+    radial-gradient(110% 70% at 50% 0%, rgba(255, 251, 240, 0.92), transparent 62%),
+    radial-gradient(135% 115% at 50% 50%, transparent 56%, rgba(120, 96, 60, 0.14) 100%),
     var(--paper);
 }
 .poise-paper::after {
   position: absolute;
   inset: 0;
   content: '';
-  opacity: 0.22;
+  opacity: 0.2;
   mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.58'/%3E%3C/svg%3E");
 }
 
-/* ---------------- Title (behind the photo) ---------------- */
+/* ---------------- Haiku (centered under pill nav) ---------------- */
+.poise-haiku {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 108px;
+  transform: translateX(-50%);
+  width: min(680px, calc(100% - 48px));
+  margin: 0;
+  text-align: center;
+  font: 400 clamp(12.5px, 1vw, 14.5px) / 1.55 'Courier Prime', 'Courier New', monospace;
+  letter-spacing: 0.015em;
+  color: rgba(61, 69, 85, 0.84);
+  animation: poise-fade 1.6s var(--ease-apple) 0.75s both;
+}
+
+/* ---------------- Title (strictly behind cathedral cutout) ---------------- */
 .poise-title {
   position: absolute;
   z-index: 1;
   left: 0;
   right: 0;
-  top: clamp(120px, 21%, 190px);
+  top: clamp(136px, 18.5%, 174px);
   margin: 0;
   display: flex;
   justify-content: center;
-  gap: 0.035em;
+  gap: 0.055em;
   font-family: 'Libre Caslon Display', 'Didot', Georgia, serif;
-  font-size: clamp(120px, 20.5vw, 330px);
+  font-size: clamp(120px, 17.5vw, 276px);
   font-weight: 400;
-  line-height: 0.8;
+  line-height: 0.82;
   letter-spacing: 0;
   text-transform: uppercase;
   color: var(--ink-slate);
   pointer-events: none;
+  user-select: none;
 }
 .poise-title span {
   display: inline-block;
   animation:
-    poise-fade 2.2s var(--ease-soft) both,
-    poise-wave 7s ease-in-out infinite;
+    poise-fade 2s var(--ease-apple) both,
+    poise-wave 6.4s ease-in-out infinite;
   animation-delay:
-    calc(0.3s + var(--i) * 0.18s),
-    calc(var(--i) * -0.7s);
+    calc(0.2s + var(--i) * 0.14s),
+    calc(var(--i) * -0.65s);
 }
 
-/* ---------------- Photo (sky is transparent) ---------------- */
+/* ---------------- Photo (transparent sky, anchored cleanly) ---------------- */
 .poise-photo {
   position: absolute;
   z-index: 2;
-  inset: auto 0 0;
-  height: 80%;
+  inset: 0;
+  top: 20%;
   margin: 0;
   pointer-events: none;
-  animation: poise-fade 1.8s var(--ease-soft) both;
+  animation: poise-fade 1.6s var(--ease-apple) both;
 }
 .poise-photo img {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
-  object-position: 50% 30%;
-  filter: sepia(0.16) saturate(0.86) contrast(1.03) brightness(1.02);
+  object-position: 50% 8%;
+  filter: sepia(0.14) saturate(0.88) contrast(1.03) brightness(1.02);
 }
 
-/* ---------------- Haiku ---------------- */
-.poise-haiku {
+/* Smooth transition from wet piazza into the dark storefront below */
+.poise-scrim {
   position: absolute;
   z-index: 3;
-  left: var(--edge);
-  top: 124px;
-  margin: 0;
-  display: grid;
-  gap: 4px;
-  font: 400 clamp(14px, 1.15vw, 17px) / 1.5 'Courier Prime', 'Courier New', monospace;
-  color: var(--ink-soft);
-}
-.poise-haiku span {
-  display: block;
-  animation: poise-fade 1.6s var(--ease-soft) both;
-}
-.poise-haiku span:nth-child(1) {
-  animation-delay: 1s;
-}
-.poise-haiku span:nth-child(2) {
-  animation-delay: 1.25s;
+  inset: auto 0 0;
+  height: 220px;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    #131215 0%,
+    rgba(19, 18, 21, 0.72) 28%,
+    rgba(19, 18, 21, 0.24) 64%,
+    transparent 100%
+  );
 }
 
-/* ---------------- CTA ---------------- */
+/* ---------------- Apple-style frosted glass scroll pill ---------------- */
 .poise-cta {
   position: absolute;
-  z-index: 3;
-  left: var(--edge);
-  bottom: 44px;
-  animation: poise-fade 1.6s var(--ease-soft) 1.5s both;
+  z-index: 4;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  animation: poise-fade 1.4s var(--ease-apple) 1.05s both;
 }
 .poise-button {
-  height: 52px;
-  padding: 0 7px 0 24px;
-  border: 0;
+  height: 46px;
+  padding: 0 20px 0 24px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  gap: 22px;
-  background: var(--ink-slate);
-  color: var(--paper);
-  font-size: 15px;
-  font-weight: 600;
+  gap: 8px;
+  background: rgba(24, 24, 28, 0.56);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  color: rgba(255, 255, 255, 0.95);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   white-space: nowrap;
-  box-shadow: 0 14px 30px -14px rgba(36, 44, 60, 0.7);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   transition:
-    transform 0.5s var(--ease-soft),
-    background-color 0.4s var(--ease-soft);
+    transform 0.45s var(--ease-apple),
+    background-color 0.35s var(--ease-apple),
+    border-color 0.35s var(--ease-apple),
+    box-shadow 0.45s var(--ease-apple);
 }
 .poise-button:hover {
   transform: translateY(-2px);
-  background: #3f4e66;
+  background: rgba(32, 32, 38, 0.74);
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.poise-button:active {
+  transform: scale(0.97);
+  transition-duration: 0.14s;
 }
 .poise-button:focus-visible {
-  outline: 2px solid var(--ink-slate);
+  outline: 2px solid rgba(255, 255, 255, 0.85);
   outline-offset: 3px;
 }
-.poise-button-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--blush);
-  color: #2e2a2a;
+.poise-button-chevron {
+  opacity: 0.82;
+  transition: transform 0.45s var(--ease-apple), opacity 0.35s var(--ease-apple);
+}
+.poise-button:hover .poise-button-chevron {
+  opacity: 1;
+  transform: translateY(2px);
 }
 
 /* ---------------- Keyframes ---------------- */
@@ -173,52 +197,56 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-0.03em);
+    transform: translateY(-0.032em);
   }
 }
 
 /* ---------------- Responsive ---------------- */
 @media (max-width: 900px) {
   .poise-hero {
-    --edge: 24px;
-    height: 720px;
+    height: min(820px, max(680px, 100svh));
   }
   .poise-haiku {
-    top: 108px;
+    top: 98px;
   }
   .poise-title {
-    top: 200px;
-    font-size: clamp(110px, 21vw, 200px);
+    top: 158px;
+    font-size: clamp(104px, 20vw, 190px);
   }
   .poise-photo {
-    height: 76%;
+    top: 16%;
+  }
+  .poise-photo img {
+    object-position: 50% 38%;
   }
 }
 @media (max-width: 600px) {
   .poise-hero {
-    height: min(820px, max(720px, 100svh));
+    height: min(820px, max(700px, 100svh));
   }
   .poise-haiku {
-    left: 16px;
-    right: 16px;
-    top: 90px;
-    text-align: center;
-    font-size: 13px;
+    top: 86px;
+    width: calc(100% - 36px);
+    font-size: 12px;
   }
   .poise-title {
-    top: 190px;
-    font-size: clamp(84px, 25vw, 140px);
-    gap: 0.02em;
+    top: 146px;
+    font-size: clamp(82px, 24vw, 132px);
+    gap: 0.025em;
   }
   .poise-photo {
-    height: 76%;
+    top: 18%;
+  }
+  .poise-photo img {
+    object-position: 50% 35%;
   }
   .poise-cta {
-    left: 0;
-    right: 0;
     bottom: 28px;
-    display: flex;
-    justify-content: center;
+  }
+  .poise-button {
+    height: 44px;
+    padding: 0 18px 0 22px;
+    font-size: 13.5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
