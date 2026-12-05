@@ -83,5 +83,9 @@ SELECT CAST('20000000-0000-0000-0000-000000000006' AS UUID),
 WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = 'mono-silver-watch');
 
 UPDATE items
+SET image_url = 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=900&q=85'
+WHERE slug = 'terra-carry-tote';
+
+UPDATE items
 SET is_featured = (slug = 'arc-field-jacket')
 WHERE (SELECT COUNT(*) FROM items WHERE is_featured = TRUE) > 1;

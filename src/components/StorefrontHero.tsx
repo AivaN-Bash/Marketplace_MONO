@@ -25,7 +25,7 @@ export default function StorefrontHero({
           <br />
           <em>STATE</em>
         </h1>
-        <p>Layers for the commute, changing weather, and the long way home.</p>
+        <p>Everyday pieces made for the long way home.</p>
         <button className="hero-button" onClick={onScrollToCatalog}>
           Scroll to collection <ArrowDown size={18} />
         </button>
@@ -45,11 +45,11 @@ export default function StorefrontHero({
               : 'Model wearing the featured collection'
           }
         />
-        <div className="hero-spec">
-          <span>FEATURED / 01</span>
-          <strong>{featuredProduct?.title.toUpperCase() ?? 'CURATED SELECTION'}</strong>
-          {featuredProduct && <b>${featuredProduct.price}</b>}
-        </div>
+      </div>
+      <div className="hero-spec">
+        <span>FEATURED / 01</span>
+        <strong>{featuredProduct?.title.toUpperCase() ?? 'CURATED SELECTION'}</strong>
+        {featuredProduct && <b>${featuredProduct.price}</b>}
       </div>
     </section>
   )
