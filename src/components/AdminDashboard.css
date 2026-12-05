@@ -23,7 +23,7 @@
   border-bottom: 1px solid #d4cab4;
 }
 
-.adm-brand {
+.brand.adm-brand {
   color: #263140;
 }
 
@@ -80,15 +80,15 @@
 }
 
 .adm-primary-btn {
-  border: 2px solid #2f3b4c;
-  background: #4b5b73;
+  border: 1px solid #263140;
+  background: #263140;
   color: #fbf8f2;
-  box-shadow: 2px 2px 0 #2f3b4c;
+  box-shadow: 0 6px 16px -6px rgba(38, 49, 64, 0.4);
 }
 
 .adm-primary-btn:hover {
-  background: #3d4c63;
-  transform: translate(-1px, -1px);
+  background: #36455a;
+  transform: translateY(-1px);
 }
 
 .adm-ghost-btn {
@@ -600,17 +600,24 @@
 }
 
 .adm-submit-btn {
-  height: 48px;
-  border: 2px solid #2f3b4c;
+  height: 46px;
+  border: 1px solid #263140;
   border-radius: 999px;
-  background: #2f3b4c;
+  background: #263140;
   color: #fbf8f2;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+  box-shadow: 0 8px 20px -8px rgba(38, 49, 64, 0.45);
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+
+.adm-submit-btn:hover:not(:disabled) {
+  background: #36455a;
+  transform: translateY(-1px);
 }
 
 .adm-submit-btn:disabled {

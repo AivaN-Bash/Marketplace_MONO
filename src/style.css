@@ -467,45 +467,64 @@ button {
 .stock-filter,
 .home-add-item,
 .view-shop-button {
-  min-height: 48px;
-  border-radius: 24px;
-  padding: 0 18px;
+  min-height: 44px;
+  border-radius: 999px;
+  padding: 0 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   transition:
-    transform 180ms ease,
-    background-color 180ms ease;
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 240ms ease;
 }
 .stock-filter {
   border: 1px solid #c5bba6;
   background: #fbf8f2;
-  color: #2f3b4c;
+  color: #263140;
 }
 .stock-filter.active {
   border-color: #3f6346;
   background: #3f6346;
   color: #fff;
 }
-.home-add-item,
 .view-shop-button {
-  border: 2px solid #2f3b4c;
-  background: #4b5b73;
+  border: 1px solid #263140;
+  background: #263140;
   color: #fbf8f2;
-  box-shadow: 3px 3px 0 #2f3b4c;
+  box-shadow: 0 8px 20px -10px rgba(38, 49, 64, 0.55);
 }
-.home-add-item:hover,
 .view-shop-button:hover {
-  transform: translate(-1px, -1px);
-  background: #3e4d63;
+  transform: translateY(-1.5px);
+  background: #35455b;
+  box-shadow: 0 12px 26px -10px rgba(38, 49, 64, 0.65);
 }
-.home-add-item svg,
 .view-shop-button svg {
   color: #e9c1b7;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.view-shop-button:hover svg {
+  transform: translateX(3px);
+}
+.home-add-item {
+  border: 1px solid rgba(47, 59, 76, 0.24);
+  background: rgba(251, 248, 242, 0.85);
+  color: #263140;
+  box-shadow: 0 2px 8px rgba(38, 49, 64, 0.06);
+}
+.home-add-item:hover {
+  transform: translateY(-1.5px);
+  background: #fbf8f2;
+  border-color: rgba(47, 59, 76, 0.42);
+}
+.home-add-item svg {
+  color: #4b5b73;
 }
 .catalog-grid {
   display: grid;
