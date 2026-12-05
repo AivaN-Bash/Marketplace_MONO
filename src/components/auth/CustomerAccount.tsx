@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import type { Customer } from '../types'
+import type { Customer } from '../../types'
 
 type CustomerAccountProps = {
   customer: Customer | null
@@ -77,7 +77,7 @@ export default function CustomerAccount({
       <button className="login-back" onClick={onCancel}>
         ← Storefront
       </button>
-      <section className="login-panel customer-login-panel">
+      <section className="login-panel">
         <div className="login-brand">
           <span>M</span>
           <b>MONO/VAULT</b>
@@ -86,14 +86,13 @@ export default function CustomerAccount({
           <div className="account-welcome">
             <div className="login-heading">
               <span>YOUR ACCOUNT</span>
-              <h1>WELCOME</h1>
-              <span className="script-accent">{customer.displayName}</span>
+              <h1>Welcome, {customer.displayName}</h1>
+              <p className="login-subtitle">{customer.email}</p>
             </div>
-            <p>{customer.email}</p>
             <p>Use your account to sign in and shop. Your basket stays on this device.</p>
             {logoutError && <p className="login-error">{logoutError}</p>}
             <button className="login-submit" onClick={onCancel}>
-              Continue shopping <ArrowRight size={17} />
+              Continue shopping <ArrowRight size={16} />
             </button>
             <button className="login-alternate" onClick={() => void signOut()}>
               Sign out
@@ -103,10 +102,10 @@ export default function CustomerAccount({
           <>
             <div className="login-heading">
               <span>CUSTOMER ACCOUNT</span>
-              <h1>{registering ? 'CREATE ACCOUNT' : 'WELCOME BACK'}</h1>
-              <span className="script-accent">
-                {registering ? 'Join the collection' : 'Sign in to your account'}
-              </span>
+              <h1>{registering ? 'Create Account' : 'Welcome Back'}</h1>
+              <p className="login-subtitle">
+                {registering ? 'Join the collection.' : 'Sign in to your account.'}
+              </p>
             </div>
             <form onSubmit={submit}>
               {registering && (
@@ -150,8 +149,8 @@ export default function CustomerAccount({
                 </p>
               )}
               <button className="login-submit" disabled={loading}>
-                {loading ? 'Please wait...' : registering ? 'Create account' : 'Sign in'}
-                <ArrowRight size={17} />
+                {loading ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
+                <ArrowRight size={16} />
               </button>
               <button
                 type="button"

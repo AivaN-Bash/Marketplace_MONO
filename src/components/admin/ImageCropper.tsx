@@ -1,23 +1,21 @@
 import { useState } from 'react'
 import Cropper from 'react-easy-crop'
-import { ArrowRight, Plus, X } from 'lucide-react'
-import type { Product } from '../types'
+import { X } from 'lucide-react'
 
 type CropArea = { x: number; y: number; width: number; height: number }
 
-export function ImageCropper({
-  file,
-  onClose,
-  onConfirm,
-}: {
+type ImageCropperProps = {
   file: string
   onClose: () => void
   onConfirm: (blob: Blob) => void
-}) {
+}
+
+export default function ImageCropper({ file, onClose, onConfirm }: ImageCropperProps) {
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
   const [aspect, setAspect] = useState(4 / 5)
   const [area, setArea] = useState<CropArea | null>(null)
+
   const confirm = async () => {
     if (!area) return
     const image = new Image()
@@ -36,9 +34,10 @@ export function ImageCropper({
         if (blob) onConfirm(blob)
       },
       'image/webp',
-      0.82,
+      0.84,
     )
   }
+
   return (
     <div className="crop-backdrop">
       <section className="crop-modal">
@@ -47,7 +46,7 @@ export function ImageCropper({
             <span>IMAGE EDITOR</span>
             <h2>Crop product photo</h2>
           </div>
-          <button onClick={onClose}>
+          <button aria-label="Close cropper" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
@@ -88,57 +87,6 @@ export function ImageCropper({
           </button>
         </div>
       </section>
-    </div>
-  )
-}
-
-export function ItemModal({
-  product,
-  canAdd,
-  onClose,
-  onAdd,
-  onBuy,
-}: {
-  product: Product
-  canAdd: boolean
-  onClose: () => void
-  onAdd: (product: Product) => void
-  onBuy: (product: Product) => void
-}) {
-  return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="item-modal" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>
-          <X size={18} />
-        </button>
-        <div className="modal-image">
-          <img src={product.image} alt={product.title} />
-        </div>
-        <div className="modal-info">
-          <span className="modal-category">{product.category}</span>
-          <h2>{product.title}</h2>
-          <p>{product.description}</p>
-          <div className="spec-row">
-            <span>STOCK</span>
-            <strong>{product.stock} available</strong>
-          </div>
-          <div className="spec-row">
-            <span>COLOR</span>
-            <strong>Natural / Slate</strong>
-          </div>
-          <div className="modal-buy">
-            <strong>${product.price}</strong>
-            <div className="modal-buy-actions">
-              <button disabled={!canAdd} onClick={() => onAdd(product)}>
-                {product.stock === 0 ? 'Sold out' : 'Add to kit'} <Plus size={16} />
-              </button>
-              <button disabled={!canAdd} onClick={() => onBuy(product)}>
-                Buy with QR <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

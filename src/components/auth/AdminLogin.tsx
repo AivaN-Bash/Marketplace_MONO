@@ -67,12 +67,8 @@ export default function AdminLogin({ onCancel, onCustomer, onSuccess }: AdminLog
         </div>
         <div className="login-heading">
           <span>ADMIN ACCESS</span>
-          <h1>
-            CONTROL
-            <br />
-            ROOM
-          </h1>
-          <span className="script-accent">Welcome back</span>
+          <h1>Control Room</h1>
+          <p className="login-subtitle">Sign in to manage catalog inventory and orders.</p>
         </div>
         <form onSubmit={submit}>
           <label>
@@ -98,8 +94,8 @@ export default function AdminLogin({ onCancel, onCustomer, onSuccess }: AdminLog
           </label>
           {error && <p className="login-error">{error}</p>}
           <button className="login-submit" disabled={loading}>
-            {loading ? 'Authenticating...' : 'Enter dashboard'}
-            <ArrowRight size={17} />
+            {loading ? 'Authenticating…' : 'Enter dashboard'}
+            <ArrowRight size={16} />
           </button>
           <button type="button" className="login-alternate" onClick={onCustomer}>
             Need a customer account? Sign in or create one
