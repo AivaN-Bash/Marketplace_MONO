@@ -699,16 +699,28 @@
 }
 
 .adm-row-sub {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 84px 56px auto;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+.adm-row-cat {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-row-price {
+  font-family: 'Geist Mono';
+  font-variant-numeric: tabular-nums;
+  color: #263140;
 }
 
 .adm-row-dots {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 4px;
 }
 
 .adm-row-dots i {
@@ -993,6 +1005,10 @@
   .adm-row {
     grid-template-columns: 44px minmax(0, 1fr) 108px 36px;
     gap: 8px;
+  }
+  .adm-row-sub {
+    grid-template-columns: 74px 48px auto;
+    gap: 6px;
   }
   .adm-stepper {
     grid-column: 1 / -1;

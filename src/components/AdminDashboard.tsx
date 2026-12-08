@@ -691,7 +691,8 @@ export default function AdminDashboard({
                         <div className="adm-row-main">
                           <strong>{product.title}</strong>
                           <span className="adm-row-sub">
-                            {product.category} · <b>${product.price}</b>
+                            <span className="adm-row-cat">{product.category}</span>
+                            <b className="adm-row-price">${product.price}</b>
                             <span className="adm-row-dots" aria-label="Available colors">
                               {product.colors.slice(0, 5).map((c) => (
                                 <i key={c.hex} style={{ background: c.hex }} title={c.name} />
