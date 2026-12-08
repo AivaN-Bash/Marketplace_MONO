@@ -893,18 +893,20 @@ button {
   place-items: center;
 }
 .item-modal {
-  width: min(880px, calc(100% - 36px));
-  height: min(540px, calc(100svh - 48px));
-  border-radius: 24px;
+  width: min(880px, calc(100% - 44px));
+  height: min(540px, calc(100svh - 56px));
+  border-radius: 22px;
   overflow: hidden;
-  border: 1px solid rgba(47, 59, 76, 0.16);
+  border: 2px solid #2f3b4c;
   background: #fbf8f2;
   color: #263140;
   display: grid;
   grid-template-columns: 46% 54%;
   grid-template-rows: minmax(0, 1fr);
   position: relative;
-  box-shadow: 0 32px 80px -20px rgba(15, 21, 30, 0.45);
+  box-shadow:
+    8px 8px 0 #4b5b73,
+    0 28px 64px -18px rgba(15, 21, 30, 0.48);
 }
 .modal-close {
   position: absolute;
@@ -1819,17 +1821,20 @@ button {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 14px;
+    padding: 16px 18px 20px 14px;
   }
   .item-modal {
     width: 100%;
     max-width: 420px;
     height: auto;
-    max-height: calc(100svh - 28px);
+    max-height: calc(100svh - 36px);
     display: flex;
     flex-direction: column;
-    border-radius: 22px;
+    border-radius: 20px;
     overflow: hidden;
+    box-shadow:
+      6px 6px 0 #4b5b73,
+      0 22px 48px -14px rgba(15, 21, 30, 0.45);
     animation: modal-up 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .modal-image {
