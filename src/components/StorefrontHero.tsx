@@ -54,7 +54,7 @@ export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProp
     const palmOrigin = () => {
       const isMobile = width <= 640
       return {
-        x: width * (isMobile ? 0.78 : 0.59),
+        x: width * (isMobile ? 0.86 : 0.63),
         y: height * (isMobile ? 0.57 : 0.54),
       }
     }
