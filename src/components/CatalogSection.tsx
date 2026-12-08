@@ -1,5 +1,6 @@
-import { ArrowRight, Package, Plus, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, Package, SlidersHorizontal } from 'lucide-react'
 import type { Product } from '../types'
+import FlowActionButton from './FlowActionButton'
 
 type CatalogSectionProps = {
   isShopPage: boolean
@@ -96,13 +97,17 @@ export default function CatalogSection({
             </>
           ) : (
             <>
-              <button className="view-shop-button" onClick={() => onNavigate('/shop')}>
-                View all in shop <ArrowRight size={16} />
-              </button>
+              <FlowActionButton
+                label="View all in shop"
+                variant="slate"
+                onClick={() => onNavigate('/shop')}
+              />
               {admin && (
-                <button className="home-add-item" onClick={() => onNavigate('/admin')}>
-                  <Plus size={16} /> Manage featured
-                </button>
+                <FlowActionButton
+                  label="Manage featured"
+                  variant="blush"
+                  onClick={() => onNavigate('/admin')}
+                />
               )}
             </>
           )}
@@ -121,9 +126,11 @@ export default function CatalogSection({
         <div className="featured-empty">
           <p>{isShopPage ? 'No products match your filter.' : 'No featured items selected yet.'}</p>
           {!isShopPage && (
-            <button className="view-shop-button" onClick={() => onNavigate('/shop')}>
-              Browse full shop <ArrowRight size={16} />
-            </button>
+            <FlowActionButton
+              label="Browse full shop"
+              variant="slate"
+              onClick={() => onNavigate('/shop')}
+            />
           )}
         </div>
       ) : (

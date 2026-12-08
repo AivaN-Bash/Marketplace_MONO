@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { toProduct } from '../lib/products'
 import type { ApiItem, Product } from '../types'
+import FlowActionButton from './FlowActionButton'
 import { ImageCropper } from './ProductDialogs'
 import './AdminDashboard.css'
 
@@ -303,10 +304,7 @@ export default function AdminDashboard({
         </nav>
 
         <div className="adm-actions">
-          <button className="adm-primary-btn" onClick={() => setAdding(true)}>
-            <Plus size={15} />
-            <span>Add product</span>
-          </button>
+          <FlowActionButton label="Add product" variant="slate" onClick={() => setAdding(true)} />
           <button className="adm-ghost-btn" onClick={onStorefront} title="View live storefront">
             <ExternalLink size={14} />
             <span>Store</span>

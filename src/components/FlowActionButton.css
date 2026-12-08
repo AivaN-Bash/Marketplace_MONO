@@ -1,0 +1,150 @@
+/* ------------------------------------------------------------------
+   MONO/VAULT Flow Action Button — POISE Slate & Blush Adaptation
+   Uses GPU-composited transforms (scale / translateX) for 60fps+ motion.
+------------------------------------------------------------------- */
+.mv-flow {
+  --flow-ink: #263140;
+  --flow-fill: #263140;
+  --flow-border: rgba(47, 59, 76, 0.36);
+  --flow-bg: rgba(251, 248, 242, 0.78);
+  --flow-hover-text: #fbf8f2;
+  --flow-accent: #e9c1b7;
+  --flow-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --flow-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 34px;
+  border: 1.5px solid var(--flow-border);
+  border-radius: 999px;
+  background: var(--flow-bg);
+  color: var(--flow-ink);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  isolation: isolate;
+  cursor: pointer;
+  transition:
+    border-radius 520ms var(--flow-ease),
+    border-color 420ms var(--flow-ease),
+    color 420ms var(--flow-ease),
+    transform 200ms var(--flow-ease);
+}
+
+.mv-flow--blush {
+  --flow-ink: #7c4038;
+  --flow-fill: #a85e54;
+  --flow-border: rgba(168, 94, 84, 0.38);
+  --flow-bg: rgba(244, 223, 218, 0.55);
+  --flow-hover-text: #fbf8f2;
+  --flow-accent: #fbf8f2;
+}
+
+.mv-flow:hover:not(:disabled) {
+  border-color: transparent;
+  border-radius: 14px;
+  color: var(--flow-hover-text);
+}
+
+.mv-flow:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.mv-flow:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mv-flow:focus-visible {
+  outline: 2px solid var(--flow-fill);
+  outline-offset: 3px;
+}
+
+/* Expanding ink circle — pure transform: scale() so zero layout work */
+.mv-flow-bloom {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: 280px;
+  height: 280px;
+  margin-left: -140px;
+  margin-top: -140px;
+  border-radius: 50%;
+  background: var(--flow-fill);
+  opacity: 0;
+  transform: scale(0.06);
+  pointer-events: none;
+  transition:
+    transform 680ms cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 420ms ease;
+}
+
+.mv-flow:hover:not(:disabled) .mv-flow-bloom {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Label glides gently right as the incoming arrow lands on the left */
+.mv-flow-label {
+  position: relative;
+  z-index: 2;
+  transform: translateX(-8px);
+  transition: transform 620ms var(--flow-ease);
+}
+
+.mv-flow:hover:not(:disabled) .mv-flow-label {
+  transform: translateX(8px);
+}
+
+/* Dual arrows: right exits, left enters with spring */
+.mv-flow-arrow {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  margin-top: -7.5px;
+  pointer-events: none;
+  transition:
+    transform 680ms var(--flow-spring),
+    opacity 360ms ease,
+    color 360ms ease;
+}
+
+.mv-flow-arrow--in {
+  left: 14px;
+  color: var(--flow-accent);
+  opacity: 0;
+  transform: translateX(-30px);
+}
+
+.mv-flow:hover:not(:disabled) .mv-flow-arrow--in {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.mv-flow-arrow--out {
+  right: 14px;
+  color: currentColor;
+  opacity: 0.9;
+  transform: translateX(0);
+}
+
+.mv-flow:hover:not(:disabled) .mv-flow-arrow--out {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-flow,
+  .mv-flow-bloom,
+  .mv-flow-label,
+  .mv-flow-arrow {
+    transition-duration: 0.01ms !important;
+  }
+}
