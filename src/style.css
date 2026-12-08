@@ -721,6 +721,60 @@ button {
   margin: 0;
   font-size: 15px;
 }
+.catalog-kicker-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(75, 91, 115, 0.12);
+  color: #4b5b73;
+  font: 600 11px Inter, sans-serif;
+  letter-spacing: 0;
+}
+.sync-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4b5b73;
+  animation: sync-pulse 1.2s ease-in-out infinite;
+}
+.rail-skeleton {
+  background: linear-gradient(90deg, #1d1c23 25%, #272630 50%, #1d1c23 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  cursor: default;
+}
+.catalog-skeleton {
+  min-height: 480px;
+  background: linear-gradient(90deg, #f3ecdd 25%, #fbf8f2 50%, #f3ecdd 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  box-shadow: 5px 5px 0 rgba(75, 91, 115, 0.35);
+}
+@keyframes sync-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
 .floating-cart {
   position: fixed;
   z-index: 25;

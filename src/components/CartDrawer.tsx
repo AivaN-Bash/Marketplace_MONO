@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ArrowRight, ShoppingBag, X } from 'lucide-react'
+import { ShoppingBag, X } from 'lucide-react'
 import type { Product } from '../types'
+import DispatchOrderButton from './DispatchOrderButton'
 
 function DemoQrCode() {
   const finders: [number, number][] = [
@@ -51,12 +52,12 @@ export default function CartDrawer({
   onOrderComplete: () => Promise<void>
 }) {
   const [email, setEmail] = useState('')
-  const [checkingOut, setCheckingOut] = useState(false)
   const [confirmation, setConfirmation] = useState('')
+  const [pendingOrderId, setPendingOrderId] = useState('')
   const total = cart.reduce((sum, product) => sum + product.price, 0)
-  const checkout = async () => {
-    if (!email || cart.length === 0) return
-    setCheckingOut(true)
+
+  const checkout = async (): Promise<boolean> => {
+    if (!email.trim() || cart.length === 0) return false
     setConfirmation('')
     try {
       const quantities = new Map<string, number>()
@@ -67,26 +68,30 @@ export default function CartDrawer({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerEmail: email,
+          customerEmail: email.trim(),
           items: Array.from(quantities, ([itemId, quantity]) => ({ itemId, quantity })),
         }),
       })
       if (response.status === 409) {
         await onOrderComplete()
-        throw new Error('Some items no longer have enough stock. Review your cart and try again.')
+        throw new Error('Some items no longer have enough stock. Review your bag and try again.')
       }
-      if (!response.ok) throw new Error('Checkout could not be completed')
+      if (!response.ok) throw new Error('Checkout could not be completed.')
       const order: { id: string } = await response.json()
-      setConfirmation(
-        `Demo order ${String(order.id).slice(0, 8).toUpperCase()} confirmed. No payment was taken.`,
-      )
-      onClear()
-      await onOrderComplete()
+      setPendingOrderId(String(order.id).slice(0, 8).toUpperCase())
+      return true
     } catch (error) {
-      setConfirmation(error instanceof Error ? error.message : 'Checkout failed')
-    } finally {
-      setCheckingOut(false)
+      setConfirmation(error instanceof Error ? error.message : 'Checkout failed.')
+      return false
     }
+  }
+
+  const finishOrder = () => {
+    if (pendingOrderId) {
+      setConfirmation(`Order ${pendingOrderId} confirmed. No real payment was taken.`)
+    }
+    onClear()
+    void onOrderComplete()
   }
 
   return (
@@ -95,17 +100,18 @@ export default function CartDrawer({
         <div className="drawer-head">
           <div>
             <span>YOUR SELECTION</span>
-            <h2>Cart / {String(cart.length).padStart(2, '0')}</h2>
+            <h2>Bag / {String(cart.length).padStart(2, '0')}</h2>
           </div>
-          <button onClick={onClose}>
+          <button aria-label="Close bag" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
+
         <div className="drawer-items">
           {cart.length === 0 ? (
             <div className="empty-cart">
               <ShoppingBag size={30} />
-              <p>{confirmation || 'Your kit is empty.'}</p>
+              <p>{confirmation || 'Your bag is empty.'}</p>
             </div>
           ) : (
             cart.map((product, index) => (
@@ -116,17 +122,19 @@ export default function CartDrawer({
                   <span>Qty 1</span>
                 </div>
                 <b>${product.price}</b>
-                <button onClick={() => onRemove(index)}>
+                <button aria-label={`Remove ${product.title}`} onClick={() => onRemove(index)}>
                   <X size={14} />
                 </button>
               </div>
             ))
           )}
         </div>
+
         <div className="drawer-total">
           <span>SUBTOTAL</span>
           <strong>${total}</strong>
         </div>
+
         {cart.length > 0 && (
           <section className="demo-payment">
             <DemoQrCode />
@@ -137,6 +145,7 @@ export default function CartDrawer({
             </div>
           </section>
         )}
+
         {cart.length > 0 && (
           <label className="checkout-email">
             Email for order receipt
@@ -148,14 +157,15 @@ export default function CartDrawer({
             />
           </label>
         )}
-        <button
-          className="checkout"
-          disabled={cart.length === 0 || checkingOut || !email}
-          onClick={checkout}
-        >
-          {checkingOut ? 'Processing...' : 'Confirm demo order'}
-          <ArrowRight size={18} />
-        </button>
+
+        <DispatchOrderButton
+          label="Place order"
+          doneLabel="Order Dispatched"
+          disabled={cart.length === 0 || !email.trim()}
+          onCheckout={checkout}
+          onAnimationDone={finishOrder}
+        />
+
         {confirmation && cart.length > 0 && <p className="checkout-status">{confirmation}</p>}
       </aside>
     </div>

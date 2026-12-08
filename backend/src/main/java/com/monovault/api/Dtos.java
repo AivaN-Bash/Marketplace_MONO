@@ -29,5 +29,9 @@ public class Dtos {
     public record CreateOrderRequest(@Email @NotBlank String customerEmail,
                                      @NotEmpty List<@Valid OrderItemRequest> items) {}
     public record OrderResponse(UUID id, String customerEmail, int totalCents, String status) {}
+    public record AdminOrderLine(String title, int quantity) {}
+    public record AdminOrderResponse(UUID id, String customerEmail, int totalCents, String status,
+                                     String createdAt, List<AdminOrderLine> items) {}
+    public record UpdateOrderStatusRequest(@NotBlank String status) {}
     public record MetricsResponse(int activeSales, long revenueCents, long unitsSold, int score) {}
 }

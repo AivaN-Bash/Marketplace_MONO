@@ -1,59 +1,49 @@
 package com.monovault.api;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import com.monovault.cache.CatalogCacheService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
+import java.time.Duration;
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/items")
 public class ItemController {
-    private final JdbcTemplate jdbc;
+    private static final CacheControl CATALOG_CACHE_HEADER = CacheControl
+        .maxAge(Duration.ofSeconds(15))
+        .cachePublic()
+        .staleWhileRevalidate(Duration.ofMinutes(5));
 
-    public ItemController(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    private final CatalogCacheService catalogCache;
+
+    public ItemController(CatalogCacheService catalogCache) {
+        this.catalogCache = catalogCache;
     }
 
-    private final RowMapper<Dtos.ItemResponse> mapper = (rs, row) -> new Dtos.ItemResponse(
-        rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("slug"),
-        rs.getString("description"), rs.getInt("price_cents"), rs.getInt("stock_qty"),
-        rs.getString("image_url"), rs.getString("badge"), rs.getBoolean("is_featured"),
-        rs.getBoolean("is_published"), rs.getString("category_name"));
-
     @GetMapping
-    public List<Dtos.ItemResponse> list(@RequestParam(required = false) String category,
-                                        @RequestParam(required = false) Boolean featured,
-                                        @RequestParam(required = false) String q) {
-        StringBuilder sql = new StringBuilder(
-            "SELECT i.*,c.name AS category_name FROM items i " +
-                "LEFT JOIN categories c ON c.id=i.category_id WHERE i.is_published=TRUE");
-        List<Object> parameters = new ArrayList<>();
-        if (Boolean.TRUE.equals(featured)) {
-            sql.append(" AND i.is_featured=TRUE");
-        }
-        if (category != null && !category.isBlank()) {
-            sql.append(" AND c.slug=?");
-            parameters.add(category);
-        }
-        if (q != null && !q.isBlank()) {
-            String search = "%" + q.trim().toLowerCase() + "%";
-            sql.append(" AND (LOWER(i.title) LIKE ? OR LOWER(i.description) LIKE ?)");
-            parameters.add(search);
-            parameters.add(search);
-        }
-        sql.append(" ORDER BY i.created_at DESC,i.title ASC");
-        return jdbc.query(sql.toString(), mapper, parameters.toArray());
+    public ResponseEntity<List<Dtos.ItemResponse>> list(
+        @RequestParam(required = false) String category,
+        @RequestParam(required = false) Boolean featured,
+        @RequestParam(required = false) String q
+    ) {
+        CatalogCacheService.CatalogResult result = catalogCache.list(category, featured, q);
+        return ResponseEntity.ok()
+            .cacheControl(CATALOG_CACHE_HEADER)
+            .header("X-Catalog-Cache", result.cacheState())
+            .header("X-Catalog-Updated-At", result.updatedAt().toString())
+            .body(result.items());
     }
 
     @GetMapping("/{slug}")
-    public Dtos.ItemResponse get(@PathVariable String slug) {
-        return jdbc.queryForObject(
-            "SELECT i.*,c.name AS category_name FROM items i " +
-                "LEFT JOIN categories c ON c.id=i.category_id " +
-                "WHERE i.slug=? AND i.is_published=TRUE",
-            mapper, slug);
+    public ResponseEntity<Dtos.ItemResponse> get(@PathVariable String slug) {
+        Dtos.ItemResponse item = catalogCache.findBySlug(slug)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        return ResponseEntity.ok()
+            .cacheControl(CATALOG_CACHE_HEADER)
+            .body(item);
     }
 }

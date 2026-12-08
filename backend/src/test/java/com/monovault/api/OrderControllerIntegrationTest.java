@@ -39,6 +39,9 @@ class OrderControllerIntegrationTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private com.monovault.cache.CatalogCacheService catalogCache;
+
     private UUID jacketId;
     private UUID runnerId;
 
@@ -47,12 +50,14 @@ class OrderControllerIntegrationTest {
         jacketId = findItemId("arc-field-jacket");
         runnerId = findItemId("void-runner-01");
         jdbc.update("UPDATE items SET stock_qty=100 WHERE id IN (?,?)", jacketId, runnerId);
+        catalogCache.invalidate();
     }
 
     @AfterEach
     void restoreFeaturedItem() {
         jdbc.update("UPDATE items SET is_featured=(id=?)", findItemId("arc-field-jacket"));
         jdbc.update("DELETE FROM customers WHERE email=?", CUSTOMER_EMAIL);
+        catalogCache.invalidate();
     }
 
     @Test
@@ -108,8 +113,9 @@ class OrderControllerIntegrationTest {
     }
 
     @Test
-    void adminCanChooseOnlyOneFeaturedProduct() throws Exception {
+    void adminCanSelectMultipleFeaturedProductsAndCacheUpdates() throws Exception {
         jdbc.update("UPDATE items SET is_featured=FALSE");
+        catalogCache.invalidate();
         Cookie adminCookie = adminCookie();
         UUID watchId = findItemId("mono-silver-watch");
         UUID jacketId = findItemId("arc-field-jacket");
@@ -120,28 +126,31 @@ class OrderControllerIntegrationTest {
                 .content("{\"featured\":true}"))
             .andExpect(status().isOk());
         assertEquals(1, featuredCount());
-        assertEquals(watchId, featuredItemId());
 
         mockMvc.perform(patch("/api/admin/items/" + jacketId)
                 .cookie(adminCookie)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"featured\":true}"))
             .andExpect(status().isOk());
-        assertEquals(1, featuredCount());
-        assertEquals(jacketId, featuredItemId());
+        assertEquals(2, featuredCount());
+
+        mockMvc.perform(get("/api/items?featured=true"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(2)));
 
         mockMvc.perform(patch("/api/admin/items/" + jacketId)
                 .cookie(adminCookie)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"featured\":false}"))
             .andExpect(status().isOk());
-        assertEquals(0, featuredCount());
+        assertEquals(1, featuredCount());
     }
 
     @Test
-    void creatingFeaturedProductReplacesExistingHomepageFeature() throws Exception {
+    void creatingFeaturedProductKeepsExistingHomepageFeatures() throws Exception {
         jdbc.update("UPDATE items SET is_featured=TRUE WHERE slug='arc-field-jacket'");
         jdbc.update("DELETE FROM items WHERE slug='featured-integration-item'");
+        catalogCache.invalidate();
         UUID createdId = null;
         try {
             mockMvc.perform(post("/api/admin/items")
@@ -156,13 +165,40 @@ class OrderControllerIntegrationTest {
                 .andExpect(jsonPath("$.featured").value(true));
 
             createdId = findItemId("featured-integration-item");
-            assertEquals(1, featuredCount());
-            assertEquals(createdId, featuredItemId());
+            assertEquals(2, featuredCount());
         } finally {
             if (createdId != null) {
                 jdbc.update("DELETE FROM items WHERE id=?", createdId);
+                catalogCache.invalidate();
             }
         }
+    }
+
+    @Test
+    void adminOrdersEndpointListsCreatedOrdersAndUpdatesStatus() throws Exception {
+        MvcResult created = mockMvc.perform(post("/api/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"customerEmail\":\"orders-test@example.com\",\"items\":[{\"itemId\":\"" +
+                    jacketId + "\",\"quantity\":1}]}"))
+            .andExpect(status().isOk())
+            .andReturn();
+        String body = created.getResponse().getContentAsString();
+        String orderId = body.split("\"id\":\"")[1].split("\"")[0];
+
+        Cookie admin = adminCookie();
+        mockMvc.perform(get("/api/admin/orders").cookie(admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].customerEmail").value("orders-test@example.com"))
+            .andExpect(jsonPath("$[0].items[0].title").value("ARC Field Jacket"));
+
+        mockMvc.perform(patch("/api/admin/orders/" + orderId)
+                .cookie(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"shipped\"}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/items/non-existent-slug"))
+            .andExpect(status().isNotFound());
     }
 
     @Test

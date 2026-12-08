@@ -23,9 +23,18 @@ type ProductFilter = 'All' | 'Featured' | 'Out of stock'
 
 type Metrics = {
   activeSales: number
-  netRevenueCents: number
+  revenueCents: number
   unitsSold: number
-  storeScore: number
+  score: number
+}
+
+type AdminOrder = {
+  id: string
+  customerEmail: string
+  totalCents: number
+  status: string
+  createdAt: string
+  items: { title: string; quantity: number }[]
 }
 
 type AdminDashboardProps = {
@@ -42,6 +51,7 @@ export default function AdminDashboard({
   const [tab, setTab] = useState<AdminTab>(initialSection === 'Overview' ? 'Products' : 'Products')
   const [adding, setAdding] = useState(initialSection === 'Add Item')
   const [inventory, setInventory] = useState<Product[]>([])
+  const [orders, setOrders] = useState<AdminOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [metrics, setMetrics] = useState<Metrics | null>(null)
   const [error, setError] = useState('')
@@ -73,15 +83,19 @@ export default function AdminDashboard({
     const load = async () => {
       setLoading(true)
       try {
-        const [itemsRes, metricsRes] = await Promise.all([
+        const [itemsRes, metricsRes, ordersRes] = await Promise.all([
           fetch('/api/admin/items', { credentials: 'include' }),
           fetch('/api/admin/metrics', { credentials: 'include' }),
+          fetch('/api/admin/orders', { credentials: 'include' }),
         ])
         if (!itemsRes.ok) throw new Error('Inventory could not be loaded.')
         const items: ApiItem[] = await itemsRes.json()
         if (active) setInventory(items.map(toProduct))
         if (metricsRes.ok && active) {
           setMetrics((await metricsRes.json()) as Metrics)
+        }
+        if (ordersRes.ok && active) {
+          setOrders((await ordersRes.json()) as AdminOrder[])
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : 'Could not load admin data.')
@@ -152,6 +166,26 @@ export default function AdminDashboard({
       )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Stock update failed.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const updateOrderStatus = async (orderId: string, status: string) => {
+    setBusyId(orderId)
+    setError('')
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      })
+      if (!res.ok) throw new Error('Could not update order status.')
+      setOrders((cur) => cur.map((o) => (o.id === orderId ? { ...o, status } : o)))
+      showToast(`Order marked as ${status}`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Status update failed.')
     } finally {
       setBusyId(null)
     }
@@ -415,7 +449,11 @@ export default function AdminDashboard({
                 file={cropFile}
                 onClose={() => setCropFile('')}
                 onConfirm={(blob) => {
-                  setPreview(URL.createObjectURL(blob))
+                  const reader = new FileReader()
+                  reader.onloadend = () => {
+                    if (typeof reader.result === 'string') setPreview(reader.result)
+                  }
+                  reader.readAsDataURL(blob)
                   setCropFile('')
                 }}
               />
@@ -558,7 +596,7 @@ export default function AdminDashboard({
               </div>
               <div className="adm-stat">
                 <span>NET REVENUE</span>
-                <strong>${Math.round((metrics?.netRevenueCents ?? 0) / 100).toLocaleString()}</strong>
+                <strong>${Math.round((metrics?.revenueCents ?? 0) / 100).toLocaleString()}</strong>
               </div>
               <div className="adm-stat">
                 <span>UNITS SOLD</span>
@@ -566,7 +604,7 @@ export default function AdminDashboard({
               </div>
               <div className="adm-stat">
                 <span>STORE HEALTH</span>
-                <strong>{metrics?.storeScore ?? 84}/100</strong>
+                <strong>{metrics?.score ?? 100}/100</strong>
               </div>
             </div>
 
@@ -603,11 +641,58 @@ export default function AdminDashboard({
               )}
             </div>
           </section>
-        ) : (
+        ) : orders.length === 0 ? (
           <section className="adm-panel adm-orders-empty">
             <Package size={32} />
-            <h2>Orders</h2>
+            <h2>No orders yet</h2>
             <p>Completed storefront checkouts will appear here automatically.</p>
+          </section>
+        ) : (
+          <section className="adm-panel">
+            <div className="adm-panel-head">
+              <div>
+                <span className="adm-kicker">SALES LOG</span>
+                <h2>Orders ({orders.length})</h2>
+              </div>
+            </div>
+            <div className="adm-list">
+              {orders.map((order) => (
+                <article className="adm-order-row" key={order.id}>
+                  <div className="adm-order-id">
+                    <strong>#{order.id.slice(0, 8).toUpperCase()}</strong>
+                    <span>
+                      {order.createdAt
+                        ? new Date(order.createdAt).toLocaleDateString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : 'Recent'}
+                    </span>
+                  </div>
+                  <div className="adm-order-info">
+                    <strong>{order.customerEmail}</strong>
+                    <span>
+                      {order.items.map((l) => `${l.quantity}× ${l.title}`).join(', ') || 'No items'}
+                    </span>
+                  </div>
+                  <b className="adm-order-total">${Math.round(order.totalCents / 100)}</b>
+                  <select
+                    className={`adm-status-select status-${order.status}`}
+                    aria-label={`Status for order ${order.id.slice(0, 8)}`}
+                    value={order.status}
+                    disabled={busyId === order.id}
+                    onChange={(e) => void updateOrderStatus(order.id, e.target.value)}
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="paid">Paid</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </article>
+              ))}
+            </div>
           </section>
         )}
       </div>

@@ -1,5 +1,6 @@
 package com.monovault.api;
 
+import com.monovault.cache.CatalogCacheService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,9 +15,11 @@ import java.util.UUID;
 @RestController
 public class OrderController {
     private final JdbcTemplate jdbc;
+    private final CatalogCacheService catalogCache;
 
-    public OrderController(JdbcTemplate jdbc) {
+    public OrderController(JdbcTemplate jdbc, CatalogCacheService catalogCache) {
         this.jdbc = jdbc;
+        this.catalogCache = catalogCache;
     }
 
     @PostMapping("/api/orders")
@@ -49,6 +52,7 @@ public class OrderController {
             jdbc.update("INSERT INTO order_items (order_id,item_id,quantity) VALUES (?,?,?)",
                 orderId, item.itemId(), item.quantity());
         }
+        catalogCache.invalidate();
         return new Dtos.OrderResponse(orderId, request.customerEmail(), (int) totalCents, "pending");
     }
 }

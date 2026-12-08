@@ -26,8 +26,8 @@ export function ImageCropper({
       image.onload = () => resolve()
     })
     const canvas = document.createElement('canvas')
-    canvas.width = 1200
-    canvas.height = Math.round(1200 / aspect)
+    canvas.width = 900
+    canvas.height = Math.round(900 / aspect)
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height)
@@ -36,7 +36,7 @@ export function ImageCropper({
         if (blob) onConfirm(blob)
       },
       'image/webp',
-      0.82,
+      0.78,
     )
   }
   return (
