@@ -472,6 +472,7 @@ export default function AdminDashboard({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Arc Field Jacket"
+                    maxLength={70}
                     required
                   />
                 </label>
@@ -517,6 +518,7 @@ export default function AdminDashboard({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Short, clear description shown on the product card..."
+                    maxLength={220}
                   />
                 </label>
 

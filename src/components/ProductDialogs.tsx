@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Cropper from 'react-easy-crop'
 import { ArrowRight, Plus, X } from 'lucide-react'
 import type { Product } from '../types'
@@ -107,6 +107,9 @@ export function ItemModal({
 }) {
   const palette = product.colors?.length ? product.colors : [{ name: 'Obsidian', hex: '#1E2229' }]
   const [chosenIndex, setChosenIndex] = useState(0)
+  useEffect(() => {
+    setChosenIndex(0)
+  }, [product.id])
   const chosen = palette[chosenIndex] ?? palette[0]
   const productWithColor: Product = { ...product, selectedColor: chosen.name }
 
