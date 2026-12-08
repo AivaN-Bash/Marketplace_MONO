@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import type { Customer } from '../types'
+import BrandMark from './BrandMark'
 
 type CustomerAccountProps = {
   customer: Customer | null
@@ -79,7 +80,7 @@ export default function CustomerAccount({
       </button>
       <section className="login-panel customer-login-panel">
         <div className="login-brand">
-          <span>M</span>
+          <BrandMark size={34} />
           <b>MONO/VAULT</b>
         </div>
         {customer ? (

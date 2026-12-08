@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
+import BrandMark from './BrandMark'
 
 type AdminLoginProps = {
   onCancel: () => void
@@ -62,7 +63,7 @@ export default function AdminLogin({ onCancel, onCustomer, onSuccess }: AdminLog
       </button>
       <section className="login-panel">
         <div className="login-brand">
-          <span>M</span>
+          <BrandMark size={34} />
           <b>MONO/VAULT</b>
         </div>
         <div className="login-heading">

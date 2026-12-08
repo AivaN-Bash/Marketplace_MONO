@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { toProduct } from '../lib/products'
 import type { ApiItem, Product, ProductColor } from '../types'
+import BrandMark from './BrandMark'
 import FlowActionButton from './FlowActionButton'
 import { ImageCropper } from './ProductDialogs'
 import './AdminDashboard.css'
@@ -362,7 +363,7 @@ export default function AdminDashboard({
     <main className="adm">
       <header className="adm-topbar">
         <button className="brand adm-brand" onClick={onStorefront}>
-          <span className="brand-mark">M</span>
+          <BrandMark size={34} />
           <span>MONO/VAULT</span>
         </button>
 

@@ -1,5 +1,6 @@
 import { ArrowRight, ChevronDown, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
 import type { Customer } from '../types'
+import BrandMark from './BrandMark'
 
 type StorefrontNavProps = {
   isShopPage: boolean
@@ -35,7 +36,7 @@ export default function StorefrontNav({
   return (
     <nav className="pill-nav">
       <button className="brand" onClick={() => onNavigate('/')}>
-        <span className="brand-mark">M</span>
+        <BrandMark size={34} />
         <span>MONO/VAULT</span>
       </button>
       <div

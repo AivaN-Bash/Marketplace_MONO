@@ -74,14 +74,19 @@ button {
   font-weight: 800;
   letter-spacing: -0.5px;
 }
+.brand-emblem {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
 .brand-mark {
   width: 33px;
   height: 33px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--gold);
-  color: #171719;
+  background: #263140;
+  color: #fbf8f2;
   font-family: Georgia, serif;
   font-size: 17px;
 }
