@@ -238,6 +238,22 @@ button {
   padding: 68px max(48px, calc((100% - 1120px) / 2)) 80px;
   background: #131215;
 }
+.rail-section .rail-heading,
+.rail-section .product-rail {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rail-section .product-rail {
+  transition-delay: 0.09s;
+}
+.rail-section.is-revealed .rail-heading,
+.rail-section.is-revealed .product-rail {
+  opacity: 1;
+  transform: none;
+}
 .rail-heading,
 .catalog-heading {
   display: flex;

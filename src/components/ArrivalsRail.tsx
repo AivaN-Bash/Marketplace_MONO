@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import type { Product } from '../types'
 
@@ -9,10 +9,34 @@ type ArrivalsRailProps = {
 }
 
 export default function ArrivalsRail({ products, loading, onSelect }: ArrivalsRailProps) {
+  const sectionRef = useRef<HTMLElement>(null)
   const railRef = useRef<HTMLDivElement>(null)
+  const [revealed, setRevealed] = useState(false)
+
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setRevealed(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   return (
-    <section className="rail-section">
+    <section
+      ref={sectionRef}
+      className={`rail-section${revealed ? ' is-revealed' : ''}`}
+    >
       <div className="rail-heading">
         <div>
           <span>NEW ARRIVALS</span>
