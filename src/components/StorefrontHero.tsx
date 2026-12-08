@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { ChevronDown } from 'lucide-react'
 import './StorefrontHero.css'
 
@@ -7,7 +7,7 @@ type StorefrontHeroProps = {
 }
 
 const TITLE = 'POISE'
-const BG_DUOMO = '/hero-poise-fg.webp'
+const BG_DUOMO = '/hero-duomo-hd.webp'
 const CHAR_SPRITE = '/hero-poise-char.webp'
 
 type Bird = {
@@ -22,50 +22,21 @@ type Bird = {
   tint: string
 }
 
-type Feather = {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  size: number
-  angle: number
-  swayPhase: number
-  swaySpeed: number
-  alpha: number
-}
-
-type Mote = {
-  x: number
-  y: number
-  r: number
-  vy: number
-  phase: number
-  alpha: number
-  depth: number
-  warm: boolean
-}
-
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
 export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProps) {
   const sectionRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const spawnRef = useRef<((count?: number, originX?: number, originY?: number) => void) | null>(
-    null,
-  )
 
   useEffect(() => {
     const section = sectionRef.current
     const canvas = canvasRef.current
     if (!section || !canvas) return
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const finePointer = window.matchMedia('(pointer: fine)').matches
     let width = section.clientWidth
     let height = section.clientHeight
     let dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -80,26 +51,7 @@ export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProp
     }
     resize()
 
-    // Smooth 2.5D pointer/idle parallax state
-    const target = { px: 0, py: 0 }
-    const current = { px: 0, py: 0 }
-
-    const onPointerMove = (e: PointerEvent) => {
-      const rect = section.getBoundingClientRect()
-      target.px = clamp(((e.clientX - rect.left) / rect.width - 0.5) * 2, -1, 1)
-      target.py = clamp(((e.clientY - rect.top) / rect.height - 0.5) * 2, -1, 1)
-    }
-    const onPointerLeave = () => {
-      target.px = 0
-      target.py = 0
-    }
-
-    if (finePointer) {
-      section.addEventListener('pointermove', onPointerMove)
-      section.addEventListener('pointerleave', onPointerLeave)
-    }
-
-    // Approximate outstretched palm coordinates in hero space
+    // Exact outstretched left-palm launch point on desktop & mobile
     const palmOrigin = () => {
       const isMobile = width <= 640
       return {
@@ -109,93 +61,51 @@ export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProp
     }
 
     const birds: Bird[] = []
-    const feathers: Feather[] = Array.from({ length: 9 }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 14,
-      vy: 12 + Math.random() * 14,
-      size: 4 + Math.random() * 4.5,
-      angle: Math.random() * Math.PI * 2,
-      swayPhase: Math.random() * Math.PI * 2,
-      swaySpeed: 1.1 + Math.random() * 1.2,
-      alpha: 0.25 + Math.random() * 0.35,
-    }))
 
-    const motes: Mote[] = Array.from({ length: 24 }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: 1.3 + Math.random() * 2.8,
-      vy: -(6 + Math.random() * 12),
-      phase: Math.random() * Math.PI * 2,
-      alpha: 0.16 + Math.random() * 0.34,
-      depth: 0.5 + Math.random() * 1.1,
-      warm: Math.random() > 0.35,
-    }))
-
-    const spawnBirds = (count = 1, ox?: number, oy?: number) => {
-      const base = palmOrigin()
-      const startX = ox ?? base.x
-      const startY = oy ?? base.y
-      for (let i = 0; i < count; i++) {
-        const goLeft = Math.random() < 0.28
-        const dir = goLeft ? -1 : 1
-        birds.push({
-          x: startX + (Math.random() - 0.5) * 24,
-          y: startY + (Math.random() - 0.5) * 16,
-          vx: dir * (78 + Math.random() * 64),
-          vy: -(52 + Math.random() * 46),
-          scale: 0.68 + Math.random() * 0.42,
-          wingPhase: Math.random() * Math.PI * 2,
-          wingSpeed: 9.5 + Math.random() * 3.5,
-          alpha: 0,
-          tint: i % 2 === 0 ? '#3a495e' : '#58687f',
-        })
-      }
-      // Also puff 2 delicate feathers from the launch point
-      for (let f = 0; f < Math.min(3, count + 1); f++) {
-        feathers.push({
-          x: startX + (Math.random() - 0.5) * 20,
-          y: startY + (Math.random() - 0.5) * 14,
-          vx: (Math.random() - 0.3) * 28,
-          vy: 14 + Math.random() * 16,
-          size: 4.5 + Math.random() * 3.5,
-          angle: Math.random() * Math.PI * 2,
-          swayPhase: Math.random() * Math.PI * 2,
-          swaySpeed: 1.5 + Math.random() * 1.2,
-          alpha: 0.58,
-        })
-      }
-      if (feathers.length > 22) feathers.splice(0, feathers.length - 22)
+    const spawnBird = (delayOffset = 0) => {
+      const { x, y } = palmOrigin()
+      birds.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: 82 + Math.random() * 48,
+        vy: -(52 + Math.random() * 34),
+        scale: 0.72 + Math.random() * 0.34,
+        wingPhase: delayOffset,
+        wingSpeed: 9.2 + Math.random() * 2.4,
+        alpha: 0,
+        tint: Math.random() > 0.45 ? '#3b4a5e' : '#53647a',
+      })
     }
 
-    spawnRef.current = spawnBirds
+    // Immediate first bird + steady seamless loop
+    const introTimer = window.setTimeout(() => {
+      spawnBird(0)
+      window.setTimeout(() => spawnBird(1.8), 420)
+    }, 650)
 
-    // First graceful bird takes flight right after hero entrance!
-    const introTimer = window.setTimeout(() => spawnBirds(2), 900)
-    const ambientTimer = window.setInterval(() => {
+    const loopTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible' && birds.length < 4) {
-        spawnBirds(1)
+        spawnBird(Math.random() * Math.PI * 2)
       }
-    }, 5200)
+    }, 3400)
 
     const drawBird = (b: Bird) => {
       const flap = Math.sin(b.wingPhase)
-      const facing = b.vx >= 0 ? 1 : -1
-      const tilt = clamp(b.vy / 260, -0.35, 0.25)
+      const tilt = clamp(b.vy / 250, -0.35, 0.2)
 
       ctx.save()
       ctx.translate(b.x, b.y)
-      ctx.scale(facing * b.scale, b.scale)
+      ctx.scale(b.scale, b.scale)
       ctx.rotate(tilt)
       ctx.globalAlpha = b.alpha
 
-      // Soft body silhouette
+      // Body
       ctx.fillStyle = b.tint
       ctx.beginPath()
       ctx.ellipse(0, 0, 12, 4.4, -0.1, 0, Math.PI * 2)
       ctx.fill()
 
-      // Tail fan
+      // Tail
       ctx.beginPath()
       ctx.moveTo(-10, 0)
       ctx.lineTo(-20, -3.5)
@@ -203,7 +113,7 @@ export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProp
       ctx.closePath()
       ctx.fill()
 
-      // Head + beak
+      // Head
       ctx.beginPath()
       ctx.arc(12, -2.5, 3.4, 0, Math.PI * 2)
       ctx.fill()
@@ -217,7 +127,7 @@ export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProp
       ctx.fillStyle = 'rgba(42, 54, 70, 0.72)'
       ctx.fill()
 
-      // Front wing (highlights with warm cream rim)
+      // Front wing
       ctx.beginPath()
       ctx.moveTo(2, -1)
       ctx.quadraticCurveTo(6, -26 * flap - 6, -11, -21 * flap - 3)
@@ -230,114 +140,44 @@ export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProp
     }
 
     let raf = 0
-    let lastTime = performance.now()
-    let elapsed = 0
+    let last = performance.now()
 
-    const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000)
-      lastTime = now
-      elapsed += dt
-
-      // On touch/mobile devices, drive gentle cinematic camera breathing automatically
-      const goalX = finePointer ? target.px : Math.sin(elapsed * 0.45) * 0.32
-      const goalY = finePointer ? target.py : Math.cos(elapsed * 0.36) * 0.22
-      current.px += (goalX - current.px) * 0.065
-      current.py += (goalY - current.py) * 0.065
-
-      section.style.setProperty('--px', current.px.toFixed(4))
-      section.style.setProperty('--py', current.py.toFixed(4))
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
 
       ctx.clearRect(0, 0, width, height)
 
-      // 1. Sunlit Blue Archive-style floating motes
-      for (const m of motes) {
-        m.y += m.vy * dt
-        m.phase += dt * 1.1
-        if (m.y < -12) {
-          m.y = height + 12
-          m.x = Math.random() * width
-        }
-        const mx = m.x + Math.sin(m.phase) * 14 - current.px * 18 * m.depth
-        const my = m.y - current.py * 12 * m.depth
-        const pulse = 0.65 + 0.35 * Math.sin(m.phase * 1.7)
-        ctx.beginPath()
-        ctx.arc(mx, my, m.r, 0, Math.PI * 2)
-        ctx.fillStyle = m.warm
-          ? `rgba(255, 246, 224, ${(m.alpha * pulse).toFixed(3)})`
-          : `rgba(217, 161, 150, ${(m.alpha * pulse).toFixed(3)})`
-        ctx.fill()
-      }
-
-      // 2. Drifting feathers
-      for (let i = feathers.length - 1; i >= 0; i--) {
-        const f = feathers[i]
-        f.swayPhase += f.swaySpeed * dt
-        f.x += (f.vx + Math.sin(f.swayPhase) * 22) * dt
-        f.y += f.vy * dt
-        f.angle += Math.sin(f.swayPhase) * 0.6 * dt
-        if (f.y > height + 20) {
-          f.y = -15
-          f.x = Math.random() * width
-        }
-        ctx.save()
-        ctx.translate(f.x - current.px * 14, f.y - current.py * 8)
-        ctx.rotate(f.angle)
-        ctx.globalAlpha = f.alpha
-        ctx.fillStyle = '#f8f2e4'
-        ctx.beginPath()
-        ctx.ellipse(0, 0, f.size * 1.6, f.size * 0.45, 0, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.restore()
-      }
-
-      // 3. Flying pigeons
       for (let i = birds.length - 1; i >= 0; i--) {
         const b = birds[i]
         b.x += b.vx * dt
         b.y += b.vy * dt
-        b.vy -= 4 * dt // gentle upward thermal lift
+        b.vy -= 4.5 * dt
         b.wingPhase += b.wingSpeed * dt
-        b.alpha = Math.min(0.88, b.alpha + dt * 2.4)
+        b.alpha = Math.min(0.9, b.alpha + dt * 2.6)
         drawBird(b)
-        if (b.x < -80 || b.x > width + 80 || b.y < -80) {
+        if (b.x > width + 80 || b.y < -80) {
           birds.splice(i, 1)
         }
       }
 
-      raf = requestAnimationFrame(frame)
+      raf = requestAnimationFrame(tick)
     }
 
-    raf = requestAnimationFrame(frame)
+    raf = requestAnimationFrame(tick)
     window.addEventListener('resize', resize)
 
     return () => {
       cancelAnimationFrame(raf)
       window.clearTimeout(introTimer)
-      window.clearInterval(ambientTimer)
+      window.clearInterval(loopTimer)
       window.removeEventListener('resize', resize)
-      section.removeEventListener('pointermove', onPointerMove)
-      section.removeEventListener('pointerleave', onPointerLeave)
-      spawnRef.current = null
     }
   }, [])
 
-  const handleSkyClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
-    // Don't hijack clicks on buttons
-    if ((e.target as HTMLElement).closest('button')) return
-    const rect = sectionRef.current?.getBoundingClientRect()
-    if (!rect) return
-    spawnRef.current?.(2, e.clientX - rect.left, e.clientY - rect.top)
-  }, [])
-
   return (
-    <section
-      className="poise-hero"
-      ref={sectionRef}
-      aria-labelledby="poise-title"
-      onClick={handleSkyClick}
-    >
+    <section className="poise-hero" ref={sectionRef} aria-labelledby="poise-title">
       <div className="poise-paper" aria-hidden="true" />
-      <div className="poise-sunbeams" aria-hidden="true" />
 
       <p className="poise-haiku">
         Blue wool drifts past ancient stone, soft wings rising on the long way home.
@@ -351,16 +191,16 @@ export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProp
         ))}
       </h1>
 
-      {/* Layer 2: Full-HD Milan Duomo with soft depth-of-field & counter-parallax */}
+      {/* Static Full-HD empty Milan Duomo background */}
       <figure className="poise-photo">
         <img
           src={BG_DUOMO}
-          alt="Milan Duomo cathedral rising behind a rainy stone piazza"
+          alt="Milan Duomo cathedral across a rainy stone piazza"
           fetchPriority="high"
         />
       </figure>
 
-      {/* Layer 3: Razor-sharp Full-HD Live2D character sprite with breathing + 2.5D parallax */}
+      {/* Static Full-HD woman seamlessly graded & blended into the piazza */}
       <div className="poise-char-wrap" aria-hidden="true">
         <img
           className="poise-char-sprite"
@@ -370,7 +210,7 @@ export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProp
         />
       </div>
 
-      {/* Layer 4: 60fps Live2D atmosphere (flying birds, feathers, sunlit motes) */}
+      {/* Seamless looping bird flight canvas */}
       <canvas className="poise-live2d-canvas" ref={canvasRef} aria-hidden="true" />
 
       <div className="poise-scrim" aria-hidden="true" />
