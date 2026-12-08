@@ -408,23 +408,23 @@ button {
   display: none;
 }
 .catalog-heading {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   column-gap: 24px;
-  row-gap: 20px;
+  row-gap: 18px;
+  margin-bottom: 32px;
 }
 .catalog-heading > div:first-child {
   min-width: 0;
-  flex: 1 1 430px;
-}
-.catalog-heading > div:first-child > span {
-  color: #4b5b73;
-  font: 700 11px / 1.2 'Geist Mono';
-  letter-spacing: 1.8px;
+  flex: 1 1 360px;
 }
 .catalog-heading h2 {
-  font-size: clamp(40px, 3.6vw, 46px);
-  letter-spacing: -1.5px;
+  margin: 0;
+  font-size: clamp(38px, 3.6vw, 48px);
+  letter-spacing: -1.2px;
+  line-height: 1;
   color: #263140;
   text-shadow:
     2px 3px 0 rgba(75, 91, 115, 0.14),
@@ -437,6 +437,37 @@ button {
   text-shadow:
     0 2px 0 rgba(75, 91, 115, 0.12),
     0 5px 10px rgba(38, 49, 64, 0.08);
+}
+.shop-page .catalog-heading {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  row-gap: 22px;
+  margin-bottom: 36px;
+}
+.shop-page .catalog-heading > div:first-child {
+  flex: 0 1 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.shop-page .catalog-heading .editorial-heading {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.shop-page .catalog-heading > div:first-child .script-accent {
+  transform: rotate(-1.5deg);
+}
+.shop-page .catalog-tools {
+  width: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.shop-page .catalog-kicker-row {
+  justify-content: center;
+  margin-bottom: 8px;
 }
 .catalog-tools {
   display: flex;
@@ -1665,6 +1696,12 @@ button {
     align-items: stretch;
     flex-direction: column;
   }
+  .shop-page .catalog-tools {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
   .category-tabs {
     width: max-content;
     max-width: 100%;
@@ -1749,8 +1786,19 @@ button {
   .shop-page .catalog {
     padding-top: 96px;
   }
-  .catalog-heading {
-    display: block;
+  .shop-page .catalog-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    row-gap: 16px;
+  }
+  .shop-page .catalog-heading h2 {
+    align-items: center;
+  }
+  .shop-page .catalog-tools {
+    margin-top: 0;
+    justify-content: center;
   }
   .catalog-heading h2 {
     width: 100%;

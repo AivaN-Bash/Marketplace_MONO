@@ -26,7 +26,6 @@ type CatalogSectionProps = {
 
 export default function CatalogSection({
   isShopPage,
-  totalCount,
   products,
   categories,
   category,
@@ -49,14 +48,13 @@ export default function CatalogSection({
     <section className="catalog" id="catalog">
       <div className="catalog-heading">
         <div>
-          <div className="catalog-kicker-row">
-            <span>{isShopPage ? `SHOP / ${totalCount} OBJECTS` : 'FEATURED SELECTION'}</span>
-            {syncing && (
+          {syncing && (
+            <div className="catalog-kicker-row">
               <span className="sync-pill" aria-live="polite">
                 <i /> Updating live stock…
               </span>
-            )}
-          </div>
+            </div>
+          )}
           <h2 className="editorial-heading">
             {isShopPage ? 'SHOP THE COLLECTION' : 'FEATURED ITEMS'}
             <span className="script-accent">
