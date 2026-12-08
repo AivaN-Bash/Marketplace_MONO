@@ -6,6 +6,7 @@ import ArrivalsRail from './components/ArrivalsRail'
 import CartDrawer from './components/CartDrawer'
 import CatalogSection from './components/CatalogSection'
 import CustomerAccount from './components/CustomerAccount'
+import DoodleCrewFooter from './components/DoodleCrewFooter'
 import { ItemModal } from './components/ProductDialogs'
 import StorefrontHero from './components/StorefrontHero'
 import StorefrontNav from './components/StorefrontNav'
@@ -303,6 +304,88 @@ export default function App() {
         onAdd={addToCart}
         onBuyNow={buyNow}
         onNavigate={navigate}
+      />
+
+      <DoodleCrewFooter
+        wordmark="MONOVAULT"
+        brand="MONO/VAULT"
+        blurb="Curated editorial garments and everyday objects. Designed with poise, stocked in small runs."
+        tagline="Tailored essentials for the quiet trouble in all of us."
+        columns={[
+          {
+            title: 'Shop',
+            links: [
+              {
+                label: 'All objects',
+                onClick: () => {
+                  setCategory('All')
+                  navigate('/shop')
+                },
+              },
+              ...categories
+                .filter((c) => c !== 'All')
+                .map((c) => ({
+                  label: c,
+                  onClick: () => {
+                    setCategory(c)
+                    navigate('/shop')
+                  },
+                })),
+            ],
+          },
+          {
+            title: 'Explore',
+            links: [
+              { label: 'Home', onClick: () => navigate('/') },
+              { label: 'Featured edit', onClick: scrollToCatalog },
+              { label: 'View bag', onClick: () => setCartOpen(true) },
+            ],
+          },
+          {
+            title: 'Account',
+            links: [
+              {
+                label: customer ? customer.displayName : 'Customer sign in',
+                onClick: () => navigate('/account'),
+              },
+              {
+                label: admin ? 'Admin studio' : 'Admin login',
+                onClick: () => navigate('/admin'),
+              },
+            ],
+          },
+          {
+            title: 'Studio',
+            links: [
+              { label: 'Milan Duomo Edit', onClick: () => navigate('/') },
+              { label: 'Small-batch stock', onClick: () => navigate('/shop') },
+              { label: 'QR checkout demo', onClick: () => setCartOpen(true) },
+            ],
+          },
+        ]}
+        actions={[
+          {
+            label: isShopPage ? 'Back to home' : 'Browse full shop',
+            icon: 'sparkle',
+            variant: 'outline',
+            onClick: () => navigate(isShopPage ? '/' : '/shop'),
+          },
+          {
+            label: cart.length > 0 ? `Open bag (${cart.length})` : 'Open bag',
+            icon: 'star',
+            variant: 'solid',
+            onClick: () => setCartOpen(true),
+          },
+        ]}
+        copyright="© 2026 MONO/VAULT. Curated with poise."
+        legal={[
+          { label: 'Privacy', onClick: () => navigate('/') },
+          { label: 'Terms', onClick: () => navigate('/') },
+        ]}
+        socials={[
+          { label: 'Instagram', href: 'https://instagram.com' },
+          { label: 'Pinterest', href: 'https://pinterest.com' },
+        ]}
       />
 
       <button
