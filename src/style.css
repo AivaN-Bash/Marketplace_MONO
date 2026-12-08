@@ -1490,10 +1490,10 @@ button {
     display: none;
   }
   .catalog {
-    padding: 54px 18px;
+    padding: 52px 16px 104px;
   }
   .shop-page .catalog {
-    padding-top: 104px;
+    padding-top: 96px;
   }
   .catalog-heading {
     display: block;
@@ -1508,44 +1508,59 @@ button {
     overflow-wrap: anywhere;
   }
   .catalog-heading > div:first-child .script-accent {
-    font-size: clamp(25px, 7vw, 29px);
+    font-size: clamp(23px, 6.5vw, 28px);
     white-space: normal;
     transform: none;
   }
   .catalog-tools {
-    margin-top: 20px;
+    margin-top: 18px;
     width: 100%;
-    align-items: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
   }
   .category-tabs {
     width: 100%;
     max-width: none;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
     gap: 4px;
-    border-radius: 20px;
+    border-radius: 999px;
   }
-  .category-tabs button {
-    min-width: 0;
-    padding: 0 6px;
-    font-size: 12px;
-  }
-  .sort-button {
+  .category-tabs::-webkit-scrollbar {
     display: none;
   }
-  .stock-filter,
-  .home-add-item {
-    width: 100%;
+  .category-tabs button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+  .sort-button {
+    min-height: 40px;
+    padding: 0 10px;
+  }
+  .sort-button select {
+    min-height: 36px;
+    font-size: 12.5px;
+  }
+  .stock-filter {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 12.5px;
   }
   .catalog-grid {
     grid-template-columns: 1fr;
     gap: 18px;
   }
   .catalog-image {
-    height: min(390px, 95vw);
+    height: min(360px, 88vw);
   }
   .product-card-actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
   .item-modal {
     grid-template-columns: 1fr;
