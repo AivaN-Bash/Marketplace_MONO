@@ -4,8 +4,12 @@
   "services": {
     "storefront": {
       "root": ".",
-      "runtime": "container",
-      "entrypoint": "Dockerfile"
+      "framework": "vite",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
     },
     "backend": {
       "root": "backend/",
