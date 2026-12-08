@@ -155,64 +155,76 @@
   );
 }
 
-/* ---------------- Apple-style frosted glass scroll pill ---------------- */
+/* ---------------- Minimal mobile-friendly triangle scroll cue ---------------- */
 .poise-cta {
   position: absolute;
-  z-index: 5;
+  z-index: 6;
   left: 50%;
-  bottom: 34px;
+  bottom: 18px;
   transform: translateX(-50%);
-  animation: poise-fade 1s var(--ease-apple) 0.6s both;
+  animation: poise-fade 1s var(--ease-apple) 0.55s both;
 }
-.poise-button {
-  height: 46px;
-  padding: 0 20px 0 24px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+.poise-scroll-cue {
+  min-width: 132px;
+  min-height: 54px;
+  padding: 10px 20px;
+  border: 0;
   border-radius: 999px;
+  background: transparent;
+  color: rgba(251, 248, 242, 0.9);
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  background: rgba(24, 24, 28, 0.58);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  color: rgba(255, 255, 255, 0.96);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  justify-content: center;
+  gap: 7px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    transform 0.45s var(--ease-apple),
-    background-color 0.35s var(--ease-apple),
-    border-color 0.35s var(--ease-apple),
-    box-shadow 0.45s var(--ease-apple);
+    transform 0.3s var(--ease-apple),
+    color 0.25s ease;
 }
-.poise-button:hover {
-  transform: translateY(-2px);
-  background: rgba(32, 32, 38, 0.76);
-  border-color: rgba(255, 255, 255, 0.38);
-  box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-.poise-button:active {
-  transform: scale(0.97);
-  transition-duration: 0.14s;
-}
-.poise-button:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.85);
-  outline-offset: 3px;
-}
-.poise-button-chevron {
-  opacity: 0.84;
-  transition: transform 0.45s var(--ease-apple), opacity 0.35s var(--ease-apple);
-}
-.poise-button:hover .poise-button-chevron {
-  opacity: 1;
+.poise-scroll-cue:hover {
+  color: #ffffff;
   transform: translateY(2px);
+}
+.poise-scroll-cue:active {
+  transform: scale(0.95);
+}
+.poise-scroll-cue:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+.poise-scroll-text {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+}
+.poise-scroll-triangles {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.poise-tri {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+.poise-tri-1 path {
+  fill: rgba(251, 248, 242, 0.92);
+}
+.poise-tri-2 path {
+  fill: #e9c1b7;
+}
+.poise-tri-1 {
+  animation: poise-tri-drop 1.8s ease-in-out infinite;
+}
+.poise-tri-2 {
+  animation: poise-tri-drop 1.8s ease-in-out 0.28s infinite;
 }
 
 @keyframes poise-fade {
@@ -221,6 +233,17 @@
   }
   to {
     opacity: 1;
+  }
+}
+@keyframes poise-tri-drop {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(4px);
   }
 }
 
@@ -273,12 +296,10 @@
     height: 170px;
   }
   .poise-cta {
-    bottom: 24px;
+    bottom: 14px;
   }
-  .poise-button {
-    height: 44px;
-    padding: 0 18px 0 22px;
-    font-size: 13.5px;
+  .poise-scroll-text {
+    font-size: 10.5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

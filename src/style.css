@@ -42,7 +42,7 @@ button {
   cursor: pointer;
 }
 .storefront {
-  overflow: hidden;
+  overflow-x: clip;
   background: var(--dark);
   min-height: 100vh;
 }

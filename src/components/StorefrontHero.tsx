@@ -1,5 +1,4 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { ChevronDown } from 'lucide-react'
 import './StorefrontHero.css'
 
 type StorefrontHeroProps = {
@@ -216,9 +215,21 @@ export default function StorefrontHero({ onScrollToCatalog }: StorefrontHeroProp
       <div className="poise-scrim" aria-hidden="true" />
 
       <div className="poise-cta">
-        <button className="poise-button" onClick={onScrollToCatalog}>
-          <span>Explore collection</span>
-          <ChevronDown className="poise-button-chevron" size={16} strokeWidth={1.75} />
+        <button
+          type="button"
+          className="poise-scroll-cue"
+          onClick={onScrollToCatalog}
+          aria-label="Scroll down to collection"
+        >
+          <span className="poise-scroll-text">Scroll down</span>
+          <span className="poise-scroll-triangles" aria-hidden="true">
+            <svg className="poise-tri poise-tri-1" viewBox="0 0 16 10" width="14" height="9">
+              <path d="M1.5 1.5 L8 8.2 L14.5 1.5 Z" />
+            </svg>
+            <svg className="poise-tri poise-tri-2" viewBox="0 0 16 10" width="10" height="6">
+              <path d="M1.5 1.5 L8 8.2 L14.5 1.5 Z" />
+            </svg>
+          </span>
         </button>
       </div>
     </section>
