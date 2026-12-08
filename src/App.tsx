@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ShoppingBag } from 'lucide-react'
+import { ArrowUp, ShoppingBag } from 'lucide-react'
 import AdminDashboard from './components/AdminDashboard'
 import AdminLogin from './components/AdminLogin'
 import ArrivalsRail from './components/ArrivalsRail'
@@ -28,6 +28,23 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState('Featured')
+  const [showScrollTop, setShowScrollTop] = useState(false)
+
+  useEffect(() => {
+    const updateScrollTop = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+      const nearEnd =
+        maxScroll > 260 && (window.scrollY / maxScroll >= 0.68 || maxScroll - window.scrollY <= 420)
+      setShowScrollTop(nearEnd)
+    }
+    updateScrollTop()
+    window.addEventListener('scroll', updateScrollTop, { passive: true })
+    window.addEventListener('resize', updateScrollTop, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', updateScrollTop)
+      window.removeEventListener('resize', updateScrollTop)
+    }
+  }, [route])
 
   const {
     products,
@@ -287,6 +304,16 @@ export default function App() {
         onBuyNow={buyNow}
         onNavigate={navigate}
       />
+
+      <button
+        type="button"
+        className={`scroll-top-btn${showScrollTop ? ' is-visible' : ''}`}
+        aria-label="Scroll to top"
+        title="Back to top"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      >
+        <ArrowUp size={18} strokeWidth={2.2} />
+      </button>
 
       <button
         className="floating-cart"
