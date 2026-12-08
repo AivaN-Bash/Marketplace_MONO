@@ -907,20 +907,21 @@ button {
   flex-direction: column;
 }
 .modal-category {
-  font: 600 11.5px 'Geist Mono';
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  display: inline-block;
+  font: 700 23px / 1 var(--script-font);
+  letter-spacing: 0;
+  text-transform: none;
   color: #a85e54;
 }
 .modal-info h2 {
-  font-family: 'Libre Caslon Display', Georgia, serif;
-  font-size: clamp(30px, 3vw, 38px);
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  text-transform: none;
+  font-family: var(--display-font);
+  font-size: clamp(34px, 3.4vw, 42px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
   color: #263140;
-  margin: 10px 0 14px;
+  margin: 6px 0 14px;
 }
 .modal-info > p {
   margin: 0 0 24px;
@@ -1032,20 +1033,21 @@ button {
   padding-bottom: 18px;
 }
 .drawer-head span {
-  display: block;
-  font: 600 11.5px 'Geist Mono';
-  letter-spacing: 0.14em;
+  display: inline-block;
+  font: 700 22px / 1 var(--script-font);
+  letter-spacing: 0;
+  text-transform: none;
   color: #a85e54;
 }
 .drawer-head h2 {
-  font-family: 'Libre Caslon Display', Georgia, serif;
-  font-size: 34px;
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-transform: none;
+  font-family: var(--display-font);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
   color: #263140;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
 }
 .drawer-head button {
   width: 40px;

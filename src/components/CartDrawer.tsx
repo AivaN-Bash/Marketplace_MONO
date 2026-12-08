@@ -99,7 +99,7 @@ export default function CartDrawer({
       <aside className="cart-drawer" onMouseDown={(event) => event.stopPropagation()}>
         <div className="drawer-head">
           <div>
-            <span>YOUR SELECTION</span>
+            <span>Your selection</span>
             <h2>Bag / {String(cart.length).padStart(2, '0')}</h2>
           </div>
           <button aria-label="Close bag" onClick={onClose}>
