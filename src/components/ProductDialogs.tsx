@@ -108,7 +108,7 @@ export function ItemModal({
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="item-modal" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>
+        <button className="modal-close" aria-label="Close product details" onClick={onClose}>
           <X size={18} />
         </button>
         <div className="modal-image">
@@ -120,7 +120,7 @@ export function ItemModal({
           <p>{product.description}</p>
           <div className="spec-row">
             <span>STOCK</span>
-            <strong>{product.stock} available</strong>
+            <strong>{product.stock > 0 ? `${product.stock} available` : 'Sold out'}</strong>
           </div>
           <div className="spec-row">
             <span>COLOR</span>
@@ -130,10 +130,10 @@ export function ItemModal({
             <strong>${product.price}</strong>
             <div className="modal-buy-actions">
               <button disabled={!canAdd} onClick={() => onAdd(product)}>
-                {product.stock === 0 ? 'Sold out' : 'Add to kit'} <Plus size={16} />
+                {product.stock === 0 ? 'Sold out' : 'Add to bag'} <Plus size={15} />
               </button>
               <button disabled={!canAdd} onClick={() => onBuy(product)}>
-                Buy with QR <ArrowRight size={16} />
+                Buy with QR <ArrowRight size={15} />
               </button>
             </div>
           </div>

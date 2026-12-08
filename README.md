@@ -1,60 +1,132 @@
-# Marketplace MONO
+# MONO/VAULT — Editorial Marketplace & Control Room
 
-React marketplace and admin dashboard for MONO/VAULT.
+Full-stack editorial fashion & objects marketplace built with **React 19 + TypeScript + Vite** on the frontend and **Java 17 + Spring Boot 3.4 + Neon PostgreSQL** on the backend, deployed together as two container services on **Vercel Services (`sin1`)**.
 
-## Local development
+Live production: [marketplacemono.vercel.app](https://marketplacemono.vercel.app)
 
-Install dependencies, then run the frontend and API in separate terminals:
+---
 
-```bash
-npm install
-npm run dev
+## Highlights
+
+- **POISE Editorial Hero:** Full-HD layered Milan Duomo & character composition with `POISE` serif typography behind the cathedral spires, looping animated birds launching from her palm, and a mobile-friendly scroll-down cue.
+- **Storefront & Shop:**
+  - Homepage (`/`) showcases **New Arrivals** (with smooth scroll reveal) and **Featured Items** curated from the admin panel.
+  - Full catalog (`/shop`) supports live search, category filtering, sorting, and in-stock filtering.
+  - POISE-themed **Product Quick-View Modal** (Apple-style bottom sheet on mobile) and **Shopping Bag Drawer** with an animated **MONO Dispatch** checkout button wired to `/api/orders`.
+- **Effortless Admin Control Room (`/admin`):**
+  - **Products & Featured:** Live KPI counters, search & filters (`All`, `Featured`, `Out of stock`), one-click multi-featured toggles, inline `- / +` stock steppers, and delete confirmation.
+  - **Add Product:** Built-in photo cropper (`react-easy-crop`) saving persistent compressed WebP images.
+  - **Orders & Overview:** Live order log (`GET /api/admin/orders`) with status updates (`pending`, `paid`, `shipped`, `cancelled`) and real revenue / store health metrics.
+- **Two-Layer RAM Caching (Fast Neon Cold Starts):**
+  - **Browser RAM + `localStorage`** (`src/lib/catalogCache.ts`, `src/hooks/useCatalog.ts`) renders the last catalog snapshot immediately on frame 0 while revalidating live stock in the background.
+  - **Server JVM RAM cache** (`CatalogCacheService`) serves published catalog reads in milliseconds (`Cache-Control: public, max-age=15, stale-while-revalidate=300`) without waking sleeping Neon compute, and invalidates cleanly after DB commit (`TransactionSynchronization.afterCommit`) on every admin write or order checkout.
+- **Hardened Backend & Database:**
+  - Flyway migrations `V1`–`V6` including foreign-key, partial catalog, order-status, and case-insensitive admin email indexes (`V6__add_performance_indexes.sql`).
+  - Canonical UUID lock ordering in `OrderController` prevents concurrent checkout deadlocks; duplicate line items merge cleanly and roll back atomically on insufficient stock (`409 Conflict`).
+  - Global `ApiExceptionHandler` returns clean JSON errors, validates image URL schemes/sizes, and rejects negative stock/price inputs (`400 Bad Request`).
+
+---
+
+## Project Structure
+
+```text
+├── src/
+│   ├── App.tsx                      # Routing, auth session checks, cart state
+│   ├── hooks/useCatalog.ts          # Stale-while-revalidate catalog hook
+│   ├── lib/
+│   │   ├── catalogCache.ts          # Browser RAM + localStorage snapshot cache
+│   │   └── products.ts              # API item -> UI product mapper
+│   ├── components/
+│   │   ├── StorefrontHero.tsx/.css  # Full-HD layered POISE hero + looping birds
+│   │   ├── StorefrontNav.tsx        # Floating frosted pill navigation
+│   │   ├── ArrivalsRail.tsx         # New arrivals rail with scroll reveal
+│   │   ├── CatalogSection.tsx       # Featured homepage & full /shop catalog
+│   │   ├── ProductDialogs.tsx       # Product quick-view modal & image cropper
+│   │   ├── CartDrawer.tsx           # Shopping bag drawer + demo QR checkout
+│   │   ├── DispatchOrderButton.*    # Animated MONO courier checkout button
+│   │   ├── FlowActionButton.*       # Kinetic POISE-themed CTA button
+│   │   ├── AdminDashboard.tsx/.css  # Admin Control Room (Products, Overview, Orders)
+│   │   ├── AdminLogin.tsx           # Admin authentication screen
+│   │   └── CustomerAccount.tsx      # Customer sign-in / registration screen
+│   └── style.css                    # Core storefront, modal, drawer, and auth styles
+├── backend/
+│   ├── Dockerfile                   # Temurin 17 JRE with lean RAM & fast startup flags
+│   ├── pom.xml                      # Spring Boot 3.4, JDBC, Security, Flyway, JJWT
+│   └── src/main/
+│       ├── java/com/monovault/
+│       │   ├── api/                 # Item, Order, Admin, Auth, Health, ApiExceptionHandler
+│       │   ├── auth/                # JwtService, JwtAuthFilter
+│       │   ├── cache/               # CatalogCacheService (JVM RAM + after-commit invalidation)
+│       │   └── config/              # SecurityConfig, AdminBootstrap, DemoCustomerBootstrap
+│       └── resources/
+│           ├── application.properties
+│           ├── application-neon.properties  # Neon HikariCP scale-to-zero tuning
+│           └── db/migration/        # Flyway V1–V6 PostgreSQL migrations
+├── nginx/default.conf.template      # Gzip + immutable asset caching + SPA fallback
+├── Dockerfile                       # Multi-stage Vite build -> Nginx container
+└── vercel.json                      # Vercel Services config (sin1 region)
 ```
 
-Frontend: `http://localhost:5173`
+---
 
-In a second terminal:
+## Local Development
+
+### Prerequisites
+- Node.js 20+
+- Java 17+ & Maven 3.9+
+
+### Run Frontend & API
 
 ```bash
+# Terminal 1 — Frontend (http://localhost:5173)
+npm install
+npm run dev
+
+# Terminal 2 — Spring Boot API with in-memory H2 (http://localhost:8080)
 npm run api:dev
 ```
 
-API: `http://localhost:8080`
+### Build & Tests
 
-Run `npm run format` to format the frontend source.
+```bash
+# Frontend typecheck & production build
+npm run build
 
-## Spring Boot API
+# Backend integration tests (requires JDK 17+)
+npm run api:test
 
-Local development uses H2. Neon requires the `neon` Spring profile and environment variables documented in `.env.example`.
+# Format frontend source
+npm run format
+```
 
-The storefront includes separate customer and admin sign-in pages. Customers can create an account at `/account`; customer accounts cannot access admin endpoints.
+### Local Demo Accounts (H2 dev profile only)
 
-## Production deployment
+| Role | Login ID | Password | Route |
+| --- | --- | --- | --- |
+| Admin | `admin` | `admin123` | `/admin` |
+| Customer | `demo.customer@monovault.local` | `customer123` | `/account` |
 
-Vercel Services deploy the storefront and Spring Boot API as two container services in the same project. Requests under `/api/` route to Spring Boot; all other paths route to the storefront, so the browser uses one origin for the API and secure admin cookies. The project root in Vercel must be the repository root (`.`).
+> Demo accounts are automatically disabled in the `neon` production profile.
 
-1. Rotate any Neon password that has been shared. Do not commit or share the replacement.
-2. In Vercel, set the project's Function Region to Singapore (`sin1`), set `PORT=8080` for Production and Preview, and keep **Enable access to System Environment Variables** enabled. Ensure the project is not forcing the old Rust framework/build configuration.
-3. Add these Vercel environment variables for the API: `SPRING_PROFILES_ACTIVE=neon`, `DATABASE_URL` (Neon JDBC URL), `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET` (at least 32 random characters), `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
-4. Deploy the `main` branch. The Vercel Services and Container Runtime features are Beta; the configuration builds both containers and runs Flyway against Neon.
+---
 
-You can use `.env.example` with Vercel's **Import .env** option after replacing every placeholder locally. Do not import it unchanged or commit actual credentials.
+## Production Deployment (Vercel `sin1` + Neon)
 
-Vercel Container Runtime and Services are Beta and use metered compute. The Hobby plan currently includes monthly compute allowances; check Vercel Usage and billing because exceeding allowances can pause deployments or require paid usage.
+`vercel.json` deploys two container services in Singapore (`sin1`, co-located with Neon `ap-southeast-1`):
+- `/api/*` → `backend` (Spring Boot container)
+- `/*` → `storefront` (Nginx container serving Vite build)
 
-The API allows the exact production and deployment hostnames from Vercel's system variables for credentialed CORS; no wildcard Vercel origin is used.
+### Required Vercel Environment Variables
 
-## Local demo accounts
+| Variable | Description |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `neon` |
+| `PORT` | `8080` |
+| `DATABASE_URL` | Neon JDBC connection URL (`jdbc:postgresql://...`) |
+| `DATABASE_USERNAME` | Neon database user |
+| `DATABASE_PASSWORD` | Neon database password |
+| `JWT_SECRET` | Random secret (at least 32 characters) |
+| `ADMIN_EMAIL` | Production admin email (username before `@` also works) |
+| `ADMIN_PASSWORD` | Production admin password |
 
-Use these mock accounts with the local H2 development database:
-
-| Account | Login ID | Password |
-| --- | --- | --- |
-| Admin | `admin` | `admin123` |
-| Customer | `demo.customer@monovault.local` | `customer123` |
-
-The mock customer can sign in at `/account`; the admin uses `/admin`. Demo accounts are enabled for local development and disabled in the `neon` production profile. Never use these passwords in production.
-
-On Vercel, the admin signs in with `ADMIN_EMAIL` or the part before `@` as the username, and uses `ADMIN_PASSWORD`. Email matching is case-insensitive. Customers can create their own accounts through the customer sign-up page.
-
-The database migration seeds the storefront catalog with 100 units per item. Order checkout decrements each item's database stock transactionally; insufficient stock rejects the entire order.
+Enable **System Environment Variables** in Vercel Project Settings so `SecurityConfig` automatically trusts production, branch, and deployment hostnames for credentialed CORS cookies.
