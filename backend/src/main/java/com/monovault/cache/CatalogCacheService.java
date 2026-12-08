@@ -1,6 +1,7 @@
 package com.monovault.cache;
 
 import com.monovault.api.Dtos;
+import com.monovault.service.ColorService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
@@ -44,28 +45,32 @@ public class CatalogCacheService {
     }
 
     private final JdbcTemplate jdbc;
+    private final ColorService colorService;
     private final AtomicReference<Snapshot> snapshotRef = new AtomicReference<>();
     private final AtomicBoolean refreshing = new AtomicBoolean(false);
     private final Object coldLoadLock = new Object();
 
-    private final RowMapper<CachedEntry> rowMapper = (rs, row) -> new CachedEntry(
-        new Dtos.ItemResponse(
-            rs.getObject("id", UUID.class),
-            rs.getString("title"),
-            rs.getString("slug"),
-            rs.getString("description"),
-            rs.getInt("price_cents"),
-            rs.getInt("stock_qty"),
-            rs.getString("image_url"),
-            rs.getString("badge"),
-            rs.getBoolean("is_featured"),
-            rs.getBoolean("is_published"),
-            rs.getString("category_name")),
-        rs.getString("category_slug")
-    );
+    private final RowMapper<CachedEntry> rowMapper;
 
-    public CatalogCacheService(JdbcTemplate jdbc) {
+    public CatalogCacheService(JdbcTemplate jdbc, ColorService colorService) {
         this.jdbc = jdbc;
+        this.colorService = colorService;
+        this.rowMapper = (rs, row) -> new CachedEntry(
+            new Dtos.ItemResponse(
+                rs.getObject("id", UUID.class),
+                rs.getString("title"),
+                rs.getString("slug"),
+                rs.getString("description"),
+                rs.getInt("price_cents"),
+                rs.getInt("stock_qty"),
+                rs.getString("image_url"),
+                rs.getString("badge"),
+                rs.getBoolean("is_featured"),
+                rs.getBoolean("is_published"),
+                rs.getString("category_name"),
+                this.colorService.parseJson(rs.getString("colors"))),
+            rs.getString("category_slug")
+        );
     }
 
     public CatalogResult list(String categorySlug, Boolean featured, String query) {

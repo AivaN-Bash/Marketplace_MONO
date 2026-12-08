@@ -17,17 +17,20 @@ public class Dtos {
                                               @Email @NotBlank String email,
                                               @NotBlank @Size(min = 8, max = 128) String password) {}
     public record CustomerResponse(UUID id, String email, String displayName) {}
+    public record ItemColor(@NotBlank @Size(max = 40) String name, @NotBlank String hex) {}
     public record ItemResponse(UUID id, String title, String slug, String description, int priceCents,
                                int stockQty, String imageUrl, String badge, boolean featured,
-                               boolean published, String category) {}
+                               boolean published, String category, List<ItemColor> colors) {}
     public record CreateItemRequest(@NotBlank String title, String description, @NotBlank String category,
                                     @Min(0) int priceCents, @Min(0) int stockQty,
                                     @NotBlank String imageUrl, String badge, boolean featured,
-                                    boolean published) {}
+                                    boolean published, List<@Valid ItemColor> colors) {}
     public record UpdateItemRequest(@Size(max = 255) String title,
                                     @Min(0) Integer priceCents,
                                     @Min(0) Integer stockQty,
-                                    Boolean featured, Boolean published) {}
+                                    Boolean featured, Boolean published,
+                                    List<@Valid ItemColor> colors) {}
+    public record ExtractColorsRequest(@NotBlank String imageUrl) {}
     public record OrderItemRequest(@NotNull UUID itemId, @Min(1) int quantity) {}
     public record CreateOrderRequest(@Email @NotBlank String customerEmail,
                                      @NotEmpty List<@Valid OrderItemRequest> items) {}

@@ -105,6 +105,11 @@ export function ItemModal({
   onAdd: (product: Product) => void
   onBuy: (product: Product) => void
 }) {
+  const palette = product.colors?.length ? product.colors : [{ name: 'Obsidian', hex: '#1E2229' }]
+  const [chosenIndex, setChosenIndex] = useState(0)
+  const chosen = palette[chosenIndex] ?? palette[0]
+  const productWithColor: Product = { ...product, selectedColor: chosen.name }
+
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="item-modal" onMouseDown={(event) => event.stopPropagation()}>
@@ -115,24 +120,43 @@ export function ItemModal({
           <img src={product.image} alt={product.title} />
         </div>
         <div className="modal-info">
-          <span className="modal-category">{product.category}</span>
-          <h2>{product.title}</h2>
-          <p>{product.description}</p>
-          <div className="spec-row">
-            <span>STOCK</span>
-            <strong>{product.stock > 0 ? `${product.stock} available` : 'Sold out'}</strong>
-          </div>
-          <div className="spec-row">
-            <span>COLOR</span>
-            <strong>Natural / Slate</strong>
+          <div className="modal-body">
+            <span className="modal-category">{product.category}</span>
+            <h2>{product.title}</h2>
+            <p>{product.description}</p>
+            <div className="spec-row">
+              <span>STOCK</span>
+              <strong>{product.stock > 0 ? `${product.stock} available` : 'Sold out'}</strong>
+            </div>
+            <div className="spec-row spec-row-colors">
+              <div className="spec-color-head">
+                <span>COLOR</span>
+                <strong>{chosen.name}</strong>
+              </div>
+              <div className="modal-swatches" role="radiogroup" aria-label="Choose color">
+                {palette.map((color, idx) => (
+                  <button
+                    key={`${color.hex}-${idx}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={idx === chosenIndex}
+                    aria-label={color.name}
+                    title={color.name}
+                    className={`modal-swatch${idx === chosenIndex ? ' active' : ''}`}
+                    style={{ '--swatch': color.hex } as React.CSSProperties}
+                    onClick={() => setChosenIndex(idx)}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
           <div className="modal-buy">
             <strong>${product.price}</strong>
             <div className="modal-buy-actions">
-              <button disabled={!canAdd} onClick={() => onAdd(product)}>
+              <button disabled={!canAdd} onClick={() => onAdd(productWithColor)}>
                 {product.stock === 0 ? 'Sold out' : 'Add to bag'} <Plus size={15} />
               </button>
-              <button disabled={!canAdd} onClick={() => onBuy(product)}>
+              <button disabled={!canAdd} onClick={() => onBuy(productWithColor)}>
                 Buy with QR <ArrowRight size={15} />
               </button>
             </div>

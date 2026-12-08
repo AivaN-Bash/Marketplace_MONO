@@ -6,15 +6,17 @@ import {
   LogOut,
   Minus,
   Package,
+  Pipette,
   Plus,
   Search,
+  Sparkles,
   Star,
   Trash2,
   X,
   Zap,
 } from 'lucide-react'
 import { toProduct } from '../lib/products'
-import type { ApiItem, Product } from '../types'
+import type { ApiItem, Product, ProductColor } from '../types'
 import FlowActionButton from './FlowActionButton'
 import { ImageCropper } from './ProductDialogs'
 import './AdminDashboard.css'
@@ -74,6 +76,16 @@ export default function AdminDashboard({
   const [featured, setFeatured] = useState(true)
   const [saving, setSaving] = useState(false)
 
+  // Color palette state (24 base colors + custom picker + photo extraction)
+  const [baseColors, setBaseColors] = useState<ProductColor[]>([])
+  const [selectedColors, setSelectedColors] = useState<ProductColor[]>([
+    { name: 'Obsidian', hex: '#1E2229' },
+  ])
+  const [customHex, setCustomHex] = useState('#4B5B73')
+  const [customName, setCustomName] = useState('')
+  const [extractedColors, setExtractedColors] = useState<ProductColor[]>([])
+  const [extractingColors, setExtractingColors] = useState(false)
+
   const showToast = (msg: string) => {
     setToast(msg)
     window.setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 2600)
@@ -84,10 +96,11 @@ export default function AdminDashboard({
     const load = async () => {
       setLoading(true)
       try {
-        const [itemsRes, metricsRes, ordersRes] = await Promise.all([
+        const [itemsRes, metricsRes, ordersRes, colorsRes] = await Promise.all([
           fetch('/api/admin/items', { credentials: 'include' }),
           fetch('/api/admin/metrics', { credentials: 'include' }),
           fetch('/api/admin/orders', { credentials: 'include' }),
+          fetch('/api/admin/colors/base', { credentials: 'include' }),
         ])
         if (!itemsRes.ok) throw new Error('Inventory could not be loaded.')
         const items: ApiItem[] = await itemsRes.json()
@@ -97,6 +110,9 @@ export default function AdminDashboard({
         }
         if (ordersRes.ok && active) {
           setOrders((await ordersRes.json()) as AdminOrder[])
+        }
+        if (colorsRes.ok && active) {
+          setBaseColors((await colorsRes.json()) as ProductColor[])
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : 'Could not load admin data.')
@@ -211,6 +227,72 @@ export default function AdminDashboard({
     }
   }
 
+  const toggleColor = (color: ProductColor) => {
+    const hex = color.hex.toUpperCase()
+    setSelectedColors((cur) => {
+      const exists = cur.some((c) => c.hex.toUpperCase() === hex)
+      if (exists) {
+        return cur.length > 1 ? cur.filter((c) => c.hex.toUpperCase() !== hex) : cur
+      }
+      if (cur.length >= 8) {
+        showToast('Up to 8 colors per product')
+        return cur
+      }
+      return [...cur, { name: color.name, hex }]
+    })
+  }
+
+  const addCustomColor = () => {
+    const hex = customHex.trim().toUpperCase()
+    if (!/^#[0-9A-F]{6}$/.test(hex)) return
+    const label = customName.trim() || hex
+    setSelectedColors((cur) => {
+      if (cur.some((c) => c.hex.toUpperCase() === hex) || cur.length >= 8) return cur
+      return [...cur, { name: label, hex }]
+    })
+    setCustomName('')
+  }
+
+  const extractColorsFromPhoto = async (sourceDataUrl: string) => {
+    if (!sourceDataUrl) return
+    setExtractingColors(true)
+    try {
+      // Downscale to a compact 128x128 PNG so Java ImageIO decodes reliably (even from WebP)
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.src = sourceDataUrl
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve()
+        img.onerror = () => reject(new Error('Could not read photo'))
+      })
+      const canvas = document.createElement('canvas')
+      canvas.width = 128
+      canvas.height = 128
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      ctx.drawImage(img, 0, 0, 128, 128)
+      const pngDataUrl = canvas.toDataURL('image/png')
+
+      const res = await fetch('/api/admin/colors/extract', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageUrl: pngDataUrl }),
+      })
+      if (!res.ok) throw new Error('Could not extract colors from photo.')
+      const detected: ProductColor[] = await res.json()
+      setExtractedColors(detected)
+      if (detected.length > 0) {
+        setSelectedColors(detected)
+        showToast(`Picked ${detected.length} colors from photo`)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Color extraction failed.')
+    } finally {
+      setExtractingColors(false)
+    }
+  }
+
   const chooseFile = (file: File) => {
     if (
       file.size > 5 * 1024 * 1024 ||
@@ -242,6 +324,7 @@ export default function AdminDashboard({
             preview ||
             'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=85',
           badge: null,
+          colors: selectedColors,
           featured,
           published: true,
         }),
@@ -252,6 +335,8 @@ export default function AdminDashboard({
       setTitle('')
       setDescription('')
       setPreview('')
+      setExtractedColors([])
+      setSelectedColors([{ name: 'Obsidian', hex: '#1E2229' }])
       setPrice('148')
       setStock('25')
       setFeatured(true)
@@ -345,14 +430,25 @@ export default function AdminDashboard({
                 {preview ? (
                   <div className="adm-preview">
                     <img src={preview} alt="Product preview" />
-                    <label className="adm-replace-btn">
-                      Change photo
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={(e) => e.target.files?.[0] && chooseFile(e.target.files[0])}
-                      />
-                    </label>
+                    <div className="adm-preview-actions">
+                      <label className="adm-replace-btn">
+                        Change photo
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={(e) => e.target.files?.[0] && chooseFile(e.target.files[0])}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="adm-extract-btn"
+                        disabled={extractingColors}
+                        onClick={() => void extractColorsFromPhoto(preview)}
+                      >
+                        <Sparkles size={14} />
+                        {extractingColors ? 'Scanning…' : 'Pick colors'}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <label className="adm-dropzone">
@@ -416,12 +512,84 @@ export default function AdminDashboard({
                 <label className="adm-field">
                   <span>Description</span>
                   <textarea
-                    rows={4}
+                    rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Short, clear description shown on the product card..."
                   />
                 </label>
+
+                <div className="adm-color-section">
+                  <div className="adm-color-head">
+                    <span>Colors ({selectedColors.length}/8)</span>
+                    {extractedColors.length > 0 && (
+                      <small>Auto-picked from photo</small>
+                    )}
+                  </div>
+
+                  <div className="adm-selected-colors">
+                    {selectedColors.map((c) => (
+                      <button
+                        key={c.hex}
+                        type="button"
+                        className="adm-color-chip"
+                        onClick={() => toggleColor(c)}
+                        title="Click to remove"
+                      >
+                        <i style={{ background: c.hex }} />
+                        <span>{c.name}</span>
+                        <X size={12} />
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="adm-palette-grid" aria-label="24 base colors">
+                    {baseColors.map((c) => {
+                      const active = selectedColors.some(
+                        (s) => s.hex.toUpperCase() === c.hex.toUpperCase(),
+                      )
+                      return (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          className={`adm-swatch${active ? ' active' : ''}`}
+                          style={{ '--swatch': c.hex } as React.CSSProperties}
+                          title={`${c.name} (${c.hex})`}
+                          aria-label={`${c.name}${active ? ' selected' : ''}`}
+                          aria-pressed={active}
+                          onClick={() => toggleColor(c)}
+                        />
+                      )
+                    })}
+                  </div>
+
+                  <div className="adm-custom-color">
+                    <label className="adm-picker-input" title="Choose custom hex color">
+                      <Pipette size={14} />
+                      <input
+                        type="color"
+                        value={customHex}
+                        onChange={(e) => setCustomHex(e.target.value)}
+                      />
+                      <span>{customHex.toUpperCase()}</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="adm-color-name-input"
+                      value={customName}
+                      onChange={(e) => setCustomName(e.target.value)}
+                      placeholder="Custom color name (optional)"
+                      maxLength={40}
+                    />
+                    <button
+                      type="button"
+                      className="adm-add-color-btn"
+                      onClick={addCustomColor}
+                    >
+                      <Plus size={14} /> Add
+                    </button>
+                  </div>
+                </div>
 
                 <label className="adm-feature-check">
                   <input
@@ -449,7 +617,10 @@ export default function AdminDashboard({
                 onConfirm={(blob) => {
                   const reader = new FileReader()
                   reader.onloadend = () => {
-                    if (typeof reader.result === 'string') setPreview(reader.result)
+                    if (typeof reader.result === 'string') {
+                      setPreview(reader.result)
+                      void extractColorsFromPhoto(reader.result)
+                    }
                   }
                   reader.readAsDataURL(blob)
                   setCropFile('')
@@ -516,8 +687,13 @@ export default function AdminDashboard({
                         <img src={product.image} alt={product.title} />
                         <div className="adm-row-main">
                           <strong>{product.title}</strong>
-                          <span>
+                          <span className="adm-row-sub">
                             {product.category} · <b>${product.price}</b>
+                            <span className="adm-row-dots" aria-label="Available colors">
+                              {product.colors.slice(0, 5).map((c) => (
+                                <i key={c.hex} style={{ background: c.hex }} title={c.name} />
+                              ))}
+                            </span>
                           </span>
                         </div>
 

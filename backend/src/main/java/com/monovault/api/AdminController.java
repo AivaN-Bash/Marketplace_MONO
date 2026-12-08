@@ -1,6 +1,7 @@
 package com.monovault.api;
 
 import com.monovault.cache.CatalogCacheService;
+import com.monovault.service.ColorService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,17 +38,30 @@ public class AdminController {
 
     private final JdbcTemplate jdbc;
     private final CatalogCacheService catalogCache;
+    private final ColorService colorService;
+    private final RowMapper<Dtos.ItemResponse> mapper;
 
-    public AdminController(JdbcTemplate jdbc, CatalogCacheService catalogCache) {
+    public AdminController(JdbcTemplate jdbc, CatalogCacheService catalogCache, ColorService colorService) {
         this.jdbc = jdbc;
         this.catalogCache = catalogCache;
+        this.colorService = colorService;
+        this.mapper = (rs, row) -> new Dtos.ItemResponse(
+            rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("slug"),
+            rs.getString("description"), rs.getInt("price_cents"), rs.getInt("stock_qty"),
+            rs.getString("image_url"), rs.getString("badge"), rs.getBoolean("is_featured"),
+            rs.getBoolean("is_published"), rs.getString("category_name"),
+            this.colorService.parseJson(rs.getString("colors")));
     }
 
-    private final RowMapper<Dtos.ItemResponse> mapper = (rs, row) -> new Dtos.ItemResponse(
-        rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("slug"),
-        rs.getString("description"), rs.getInt("price_cents"), rs.getInt("stock_qty"),
-        rs.getString("image_url"), rs.getString("badge"), rs.getBoolean("is_featured"),
-        rs.getBoolean("is_published"), rs.getString("category_name"));
+    @GetMapping("/colors/base")
+    public List<Dtos.ItemColor> baseColors() {
+        return colorService.basePalette();
+    }
+
+    @PostMapping("/colors/extract")
+    public List<Dtos.ItemColor> extractColors(@Valid @RequestBody Dtos.ExtractColorsRequest request) {
+        return colorService.extractFromImage(request.imageUrl());
+    }
 
     @GetMapping("/items")
     public List<Dtos.ItemResponse> listItems() {
@@ -78,11 +92,12 @@ public class AdminController {
             slug = slug + "-" + id.toString().substring(0, 4);
         }
 
+        String colorsJson = colorService.validateAndSerialize(request.colors());
         jdbc.update(
-            "INSERT INTO items (id,category_id,title,slug,description,price_cents,stock_qty,image_url,badge,is_featured,is_published) " +
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO items (id,category_id,title,slug,description,price_cents,stock_qty,image_url,badge,colors,is_featured,is_published) " +
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             id, categoryIds.get(0), request.title(), slug, request.description() == null ? "" : request.description(),
-            request.priceCents(), request.stockQty(), request.imageUrl(), request.badge(),
+            request.priceCents(), request.stockQty(), request.imageUrl(), request.badge(), colorsJson,
             request.featured(), request.published());
         catalogCache.invalidate();
         return ResponseEntity.status(201).body(jdbc.queryForObject(
@@ -94,11 +109,12 @@ public class AdminController {
     @PatchMapping("/items/{id}")
     @Transactional
     public ResponseEntity<Void> update(@PathVariable UUID id, @Valid @RequestBody Dtos.UpdateItemRequest request) {
+        String colorsJson = request.colors() != null ? colorService.validateAndSerialize(request.colors()) : null;
         int updated = jdbc.update(
             "UPDATE items SET title=COALESCE(?,title),price_cents=COALESCE(?,price_cents)," +
-                "stock_qty=COALESCE(?,stock_qty),is_featured=COALESCE(?,is_featured)," +
+                "stock_qty=COALESCE(?,stock_qty),colors=COALESCE(?,colors),is_featured=COALESCE(?,is_featured)," +
                 "is_published=COALESCE(?,is_published),updated_at=CURRENT_TIMESTAMP WHERE id=?",
-            request.title(), request.priceCents(), request.stockQty(),
+            request.title(), request.priceCents(), request.stockQty(), colorsJson,
             request.featured(), request.published(), id);
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");

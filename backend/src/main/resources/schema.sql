@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS items (
   image_url TEXT NOT NULL,
   secondary_image_url TEXT,
   badge VARCHAR(50),
+  colors TEXT NOT NULL DEFAULT '[{"name":"Obsidian","hex":"#1E2229"}]',
   is_featured BOOLEAN DEFAULT FALSE,
   is_published BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

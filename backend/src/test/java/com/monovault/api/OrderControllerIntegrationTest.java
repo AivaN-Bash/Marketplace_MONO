@@ -356,6 +356,48 @@ class OrderControllerIntegrationTest {
         assertEquals(95, stockOf(jacketId));
     }
 
+    @Test
+    void basePalettePhotoColorExtractionAndItemColorPersistenceWork() throws Exception {
+        Cookie admin = adminCookie();
+
+        // 24 base editorial colors endpoint
+        mockMvc.perform(get("/api/admin/colors/base").cookie(admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(24)));
+
+        // Seeded item returns its demo colors
+        mockMvc.perform(get("/api/items/arc-field-jacket"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.colors", hasSize(3)))
+            .andExpect(jsonPath("$.colors[0].name").value("Obsidian"));
+
+        // Invalid hex color rejected with 400
+        mockMvc.perform(patch("/api/admin/items/" + jacketId)
+                .cookie(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"colors\":[{\"name\":\"Bad\",\"hex\":\"not-hex\"}]}"))
+            .andExpect(status().isBadRequest());
+
+        // Backend photo color extraction from a 1x1 solid slate-blue PNG data URL
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                img.setRGB(x, y, 0x4B5B73);
+            }
+        }
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", baos);
+        String dataUrl = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(baos.toByteArray());
+
+        mockMvc.perform(post("/api/admin/colors/extract")
+                .cookie(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"imageUrl\":\"" + dataUrl + "\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].hex").value("#4B5B73"))
+            .andExpect(jsonPath("$[0].name").value("Slate"));
+    }
+
     private UUID findItemId(String slug) {
         return jdbc.queryForObject("SELECT id FROM items WHERE slug=?", UUID.class, slug);
     }

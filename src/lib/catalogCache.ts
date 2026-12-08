@@ -1,6 +1,6 @@
 import type { Product } from '../types'
 
-const STORAGE_KEY = 'monovault-catalog-cache-v1'
+const STORAGE_KEY = 'monovault-catalog-cache-v2'
 const MAX_CACHE_AGE_MS = 24 * 60 * 60 * 1000 // 24 hours fallback window
 
 export type CatalogSnapshot = {

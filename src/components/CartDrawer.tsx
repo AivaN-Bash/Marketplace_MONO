@@ -119,7 +119,7 @@ export default function CartDrawer({
                 <img src={product.image} alt="" />
                 <div>
                   <strong>{product.title}</strong>
-                  <span>Qty 1</span>
+                  <span>{product.selectedColor ? `${product.selectedColor} · Qty 1` : 'Qty 1'}</span>
                 </div>
                 <b>${product.price}</b>
                 <button aria-label={`Remove ${product.title}`} onClick={() => onRemove(index)}>
