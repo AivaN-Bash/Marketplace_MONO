@@ -30,10 +30,14 @@ public class AdminBootstrap implements ApplicationRunner {
         if (adminEmail == null || adminEmail.isBlank() || adminPassword == null || adminPassword.isBlank()) {
             return;
         }
-        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM admins WHERE email=?", Integer.class, adminEmail);
-        if (count != null && count > 0) {
-            jdbc.update("UPDATE admins SET password_hash=?, display_name='Admin' WHERE email=?",
-                passwordEncoder.encode(adminPassword), adminEmail);
+        var existing = jdbc.query(
+            "SELECT password_hash FROM admins WHERE email=?",
+            (rs, row) -> rs.getString("password_hash"), adminEmail);
+        if (!existing.isEmpty()) {
+            if (!passwordEncoder.matches(adminPassword, existing.get(0))) {
+                jdbc.update("UPDATE admins SET password_hash=?, display_name='Admin' WHERE email=?",
+                    passwordEncoder.encode(adminPassword), adminEmail);
+            }
             return;
         }
         jdbc.update("INSERT INTO admins (id,email,password_hash,display_name) VALUES (?,?,?,?)",

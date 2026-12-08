@@ -131,12 +131,16 @@ public class AuthController {
     public Dtos.CustomerResponse customerMe() {
         UUID id = UUID.fromString(org.springframework.security.core.context.SecurityContextHolder
             .getContext().getAuthentication().getName());
-        return jdbc.queryForObject(
+        var rows = jdbc.query(
             "SELECT id,email,display_name FROM customers WHERE id=?",
             (result, row) -> new Dtos.CustomerResponse(
                 UUID.fromString(result.getString("id")), result.getString("email"),
                 result.getString("display_name")),
             id);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Customer session is no longer valid");
+        }
+        return rows.get(0);
     }
 
     private ResponseCookie sessionCookie(String name, String value) {

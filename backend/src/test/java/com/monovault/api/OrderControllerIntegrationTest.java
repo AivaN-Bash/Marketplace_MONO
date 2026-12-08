@@ -316,6 +316,46 @@ class OrderControllerIntegrationTest {
         assertEquals(ordersBefore, countOrders());
     }
 
+    @Test
+    void validationGuardsRejectUnsafeInputsAndDuplicateOrderLinesMergeCleanly() throws Exception {
+        Cookie admin = adminCookie();
+
+        // Negative stock rejected with 400 (not 500 DB constraint error)
+        mockMvc.perform(patch("/api/admin/items/" + jacketId)
+                .cookie(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"stockQty\":-5}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").exists());
+
+        // Unsafe javascript: image URL rejected with 400
+        mockMvc.perform(post("/api/admin/items")
+                .cookie(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Bad Image\",\"description\":\"Test\"," +
+                    "\"category\":\"Tops\",\"priceCents\":1000,\"stockQty\":1," +
+                    "\"imageUrl\":\"javascript:alert(1)\",\"featured\":false,\"published\":true}"))
+            .andExpect(status().isBadRequest());
+
+        // Malformed UUID returns clean 400 JSON
+        mockMvc.perform(patch("/api/admin/items/not-a-uuid")
+                .cookie(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"stockQty\":10}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").exists());
+
+        // Duplicate itemId lines merge into one stock decrement & one order_items row
+        mockMvc.perform(post("/api/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"customerEmail\":\"merge@example.com\",\"items\":[" +
+                    "{\"itemId\":\"" + jacketId + "\",\"quantity\":2}," +
+                    "{\"itemId\":\"" + jacketId + "\",\"quantity\":3}]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalCents").value(14800 * 5));
+        assertEquals(95, stockOf(jacketId));
+    }
+
     private UUID findItemId(String slug) {
         return jdbc.queryForObject("SELECT id FROM items WHERE slug=?", UUID.class, slug);
     }

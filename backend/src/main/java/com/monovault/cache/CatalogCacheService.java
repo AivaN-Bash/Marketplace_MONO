@@ -4,6 +4,8 @@ import com.monovault.api.Dtos;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -93,9 +95,21 @@ public class CatalogCacheService {
             .findFirst();
     }
 
-    /** Clears the RAM cache immediately after an admin mutation or checkout. */
+    /**
+     * Clears the RAM cache AFTER the active DB transaction commits so concurrent
+     * readers never repopulate the cache with stale pre-commit data.
+     */
     public void invalidate() {
-        snapshotRef.set(null);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    snapshotRef.set(null);
+                }
+            });
+        } else {
+            snapshotRef.set(null);
+        }
     }
 
     private Snapshot loadCold() {

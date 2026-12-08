@@ -22,6 +22,18 @@ import java.util.UUID;
 @RequestMapping("/api/admin")
 public class AdminController {
     private static final Set<String> VALID_ORDER_STATUSES = Set.of("pending", "paid", "shipped", "cancelled");
+    private static final int MAX_IMAGE_URL_LENGTH = 512_000;
+
+    private static boolean isSafeImageUrl(String url) {
+        if (url == null || url.isBlank() || url.length() > MAX_IMAGE_URL_LENGTH) return false;
+        String trimmed = url.trim();
+        return trimmed.startsWith("https://")
+            || trimmed.startsWith("http://")
+            || trimmed.startsWith("/")
+            || trimmed.startsWith("data:image/webp;base64,")
+            || trimmed.startsWith("data:image/jpeg;base64,")
+            || trimmed.startsWith("data:image/png;base64,");
+    }
 
     private final JdbcTemplate jdbc;
     private final CatalogCacheService catalogCache;
@@ -48,6 +60,9 @@ public class AdminController {
     @PostMapping("/items")
     @Transactional
     public ResponseEntity<Dtos.ItemResponse> create(@Valid @RequestBody Dtos.CreateItemRequest request) {
+        if (!isSafeImageUrl(request.imageUrl())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or unsupported product image URL");
+        }
         UUID id = UUID.randomUUID();
         List<UUID> categoryIds = jdbc.query(
             "SELECT id FROM categories WHERE LOWER(name)=LOWER(?)",
@@ -78,7 +93,7 @@ public class AdminController {
 
     @PatchMapping("/items/{id}")
     @Transactional
-    public ResponseEntity<Void> update(@PathVariable UUID id, @RequestBody Dtos.UpdateItemRequest request) {
+    public ResponseEntity<Void> update(@PathVariable UUID id, @Valid @RequestBody Dtos.UpdateItemRequest request) {
         int updated = jdbc.update(
             "UPDATE items SET title=COALESCE(?,title),price_cents=COALESCE(?,price_cents)," +
                 "stock_qty=COALESCE(?,stock_qty),is_featured=COALESCE(?,is_featured)," +
@@ -105,7 +120,8 @@ public class AdminController {
         jdbc.query(
             "SELECT o.id, o.customer_email, o.total_cents, o.status, o.created_at, " +
                 "i.title AS item_title, oi.quantity " +
-                "FROM orders o " +
+                "FROM (SELECT id, customer_email, total_cents, status, created_at " +
+                "      FROM orders ORDER BY created_at DESC LIMIT 100) o " +
                 "LEFT JOIN order_items oi ON oi.order_id = o.id " +
                 "LEFT JOIN items i ON i.id = oi.item_id " +
                 "ORDER BY o.created_at DESC",
@@ -157,7 +173,9 @@ public class AdminController {
     public Dtos.MetricsResponse metrics() {
         Long revenueValue = jdbc.queryForObject(
             "SELECT COALESCE(SUM(total_cents),0) FROM orders WHERE status<> 'cancelled'", Long.class);
-        Long unitsValue = jdbc.queryForObject("SELECT COALESCE(SUM(quantity),0) FROM order_items", Long.class);
+        Long unitsValue = jdbc.queryForObject(
+            "SELECT COALESCE(SUM(oi.quantity),0) FROM order_items oi " +
+                "JOIN orders o ON o.id=oi.order_id WHERE o.status<>'cancelled'", Long.class);
         long revenue = revenueValue == null ? 0 : revenueValue;
         long units = unitsValue == null ? 0 : unitsValue;
         Integer active = jdbc.queryForObject(

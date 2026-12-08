@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
@@ -23,9 +24,11 @@ public class Dtos {
                                     @Min(0) int priceCents, @Min(0) int stockQty,
                                     @NotBlank String imageUrl, String badge, boolean featured,
                                     boolean published) {}
-    public record UpdateItemRequest(String title, Integer priceCents, Integer stockQty,
+    public record UpdateItemRequest(@Size(max = 255) String title,
+                                    @Min(0) Integer priceCents,
+                                    @Min(0) Integer stockQty,
                                     Boolean featured, Boolean published) {}
-    public record OrderItemRequest(UUID itemId, @Min(1) int quantity) {}
+    public record OrderItemRequest(@NotNull UUID itemId, @Min(1) int quantity) {}
     public record CreateOrderRequest(@Email @NotBlank String customerEmail,
                                      @NotEmpty List<@Valid OrderItemRequest> items) {}
     public record OrderResponse(UUID id, String customerEmail, int totalCents, String status) {}
